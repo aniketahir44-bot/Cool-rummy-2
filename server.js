@@ -1,18 +1,137 @@
 const express=require('express');
 const app=express();
 app.use(express.json());
-let players=[],deck=[],pile=[],turn=0,wild=null,started=false,drawn=false,msg='Naam likh ke Join karo';
+let players=[],deck=[],pile=[],turn=0,wild=null,started=false,drawn=false,msg='Invite code daal ke Join karo';
+let inviteCode=''+Math.floor(1000+Math.random()*9000);
+const PIN='4752';
 const S=['S','H','D','C'],R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 function makeDeck(){let d=[];for(let k=0;k<2;k++)for(let s of S)for(let r of R)d.push(r+s);d.push('JOKER','JOKER');for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function val(c){if(c=='JOKER')return 0;let r=c.slice(0,-1);if(wild&&r==wild.slice(0,-1))return 0;if(['A','K','Q','J','10'].includes(r))return 10;return parseInt(r);}
 function pts(p){let t=0;for(let c of p.hand)t+=val(c);return Math.min(t,80);}
 function next(){do{turn=(turn+1)%players.length;}while(players[turn].drop);drawn=false;}
-app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rummy</title><style>body{font-family:sans-serif;background:#075e2a;color:#fff;text-align:center;padding:10px}button{padding:12px;margin:5px;border:0;border-radius:8px;font-size:16px}.card{background:#fff;color:#000;display:inline-block;padding:14px 8px;margin:4px;border-radius:8px;min-width:38px}.sel{outline:4px solid yellow}input{padding:12px;font-size:16px;border-radius:8px}</style></head><body><h2>13 Card Points Rummy</h2><div id="top"></div><input id="name" placeholder="Apna naam"><button onclick="join()">Join Karo</button><br><button style="background:yellow" onclick="start()">Admin: Round Start</button><div id="msg"></div><div id="hand"></div><button onclick="draw('deck')">Deck Se Uthao</button><button onclick="draw('pile')">Upar Wala</button><br><button onclick="discard()">Chuna Card Phenko</button><button style="background:yellow" onclick="declare()">Declare</button><button onclick="drop()">Drop</button><script>let me=localStorage.getItem('me')||'',sel=-1;document.getElementById('name').value=me;async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});alert(await r.text());load();}function join(){me=document.getElementById('name').value.trim();localStorage.setItem('me',me);post('/join',{name:me});}function start(){let pin=prompt('Admin PIN');post('/start',{pin:pin});}function draw(f){post('/draw',{name:me,from:f});}function discard(){post('/discard',{name:me,i:sel});sel=-1;}function declare(){post('/declare',{name:me,i:sel});sel=-1;}function drop(){post('/drop',{name:me});}async function load(){if(!me)return;let r=await fetch('/state?name='+encodeURIComponent(me));let d=await r.json();document.getElementById('top').innerHTML=d.players.map(function(p,i){return (i==d.turn?'👉':'')+p.name+' ('+p.count+') - '+p.points+' pts'+(p.drop?' DROP':'');}).join('<br>')+'<br>Wild Joker: <b>'+(d.wild||'-')+'</b> | Upar Wala: <b>'+(d.top||'-')+'</b>';document.getElementById('msg').innerText=d.msg;document.getElementById('hand').innerHTML=d.hand.map(function(c,i){return '<span class="card '+(i==sel?'sel':'')+'" onclick="sel='+i+';load()">'+c+'</span>';}).join('');}setInterval(load,2000);load();</script></body></html>`));
-app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,drop:x.drop})),hand:p?p.hand:[],turn:turn,wild:wild,top:pile[pile.length-1]||null,msg:msg});});
-app.post('/join',(req,res)=>{let n=(req.body.name||'').trim();if(!n)return res.send('Naam likho');if(players.find(x=>x.name==n))return res.send('Join ho gaya');if(players.length>=6)return res.send('6 dost pure ho gaye');players.push({name:n,hand:[],points:0,drop:false});msg=n+' jud gaya';res.send('Join ho gaya');});
-app.post('/start',(req,res)=>{if(req.body.pin!='1234')return res.send('PIN galat hai');if(players.length<2)return res.send('Kam se kam 2 dost chahiye');deck=makeDeck();pile=[];wild=deck.pop();players.forEach(p=>{p.hand=[];p.drop=false;for(let i=0;i<13;i++)p.hand.push(deck.pop());});pile.push(deck.pop());turn=0;drawn=false;started=true;msg='Round shuru, '+players[0].name+' ki baari';res.send('Round shuru');});
-app.post('/draw',(req,res)=>{let p=players[turn];if(!started||!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(drawn)return res.send('Card utha liya hai, ek phenko');if(req.body.from=='pile'&&pile.length)p.hand.push(pile.pop());else p.hand.push(deck.pop());drawn=true;res.send('Card uthaya');});
-app.post('/discard',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0)return res.send('Card chuno');pile.push(p.hand.splice(req.body.i,1)[0]);next();msg=players[turn].name+' ki baari';res.send('Card phenka');});
-app.post('/declare',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(req.body.i>=0)p.hand.splice(req.body.i,1);players.forEach(x=>{if(x!=p&&!x.drop)x.points+=pts(x);});started=false;msg=p.name+' jeet gaya!';res.send(msg);});
-app.post('/drop',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(!p||p.drop)return res.send('Drop nahi hoga');p.points+=(players[turn]==p&&drawn)?40:20;p.drop=true;p.hand=[];if(players[turn]==p)next();msg=p.name+' ne Drop kiya';res.send(msg);});
-server=app.listen(process.env.PORT||3000,function(){console.log('Live')});
+function isWild(c){return c=='JOKER'||(wild&&c.slice(0,-1)==wild.slice(0,-1));}
+function rankVal(c){return R.indexOf(c.slice(0,-1))+1;}
+function canSeq(cards,start,suit,pureOnly){
+  function rec(i,used){
+    if(i==cards.length)return true;
+    let c=cards[i];
+    for(let j=0;j<cards.length;j++){
+      if(used&(1<<j))continue;
+      let pos=start+j,ok=false;
+      if(c!='JOKER'&&c.slice(-1)==suit&&(rankVal(c)==pos||(rankVal(c)==1&&pos==14)))ok=true;
+      if(!pureOnly&&isWild(c))ok=true;
+      if(ok&&rec(i+1,used|(1<<j)))return true;
+    }
+    return false;
+  }
+  return rec(0,0);
+}
+function seqType(cards){
+  let L=cards.length,pure=false,seq=false;
+  for(let suit of S)for(let start=1;start+L-1<=14;start++){
+    if(canSeq(cards,start,suit,true))pure=true;
+    if(canSeq(cards,start,suit,false))seq=true;
+  }
+  return pure?2:(seq?1:0);
+}
+function isSet(cards){
+  for(let r of R){
+    let suits=[],ok=true,exact=0;
+    for(let c of cards){
+      if(c!='JOKER'&&c.slice(0,-1)==r){
+        if(suits.includes(c.slice(-1))){ok=false;break;}
+        suits.push(c.slice(-1));exact++;
+      }else if(!isWild(c)){ok=false;break;}
+    }
+    if(ok&&exact>=1)return true;
+  }
+  return false;
+}
+function validHand(hand){
+  if(hand.length!=13)return false;
+  let groups=[];
+  function choose(start,cur){
+    if(cur.length==3||cur.length==4){
+      let cards=cur.map(i=>hand[i]),st=seqType(cards);
+      if(st>0||isSet(cards)){
+        let mask=0;cur.forEach(i=>mask|=1<<i);
+        groups.push({mask:mask,pure:st==2?1:0,seq:st>0?1:0});
+      }
+      if(cur.length==4)return;
+    }
+    for(let i=start;i<hand.length;i++){cur.push(i);choose(i+1,cur);cur.pop();}
+  }
+  choose(0,[]);
+  let memo={};
+  function rec(mask,pure,seq){
+    if(mask==(1<<13)-1)return pure>=1&&seq>=2;
+    let key=mask+'-'+pure+'-'+seq;
+    if(key in memo)return memo[key];
+    let first=0;while(mask&(1<<first))first++;
+    for(let g of groups){
+      if(!(g.mask&(1<<first)))continue;
+      if(g.mask&mask)continue;
+      if(rec(mask|g.mask,Math.min(2,pure+g.pure),Math.min(2,seq+g.seq))){memo[key]=true;return true;}
+    }
+    memo[key]=false;return false;
+  }
+  return rec(0,0,0);
+}
+app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Points Rummy</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial;background:radial-gradient(circle,#0b6b35,#043d1e 75%);color:#fff;text-align:center;overflow-x:hidden}
+#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:9px;font-size:20px;font-weight:bold}#bar span{color:#ffd54a}
+input{padding:9px;border-radius:20px;border:0;width:110px;margin:2px}button{padding:10px 14px;margin:4px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
+#join{padding:7px;background:rgba(0,0,0,.25)}#table{position:relative;height:330px;margin:18px 8px;border:14px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e,0 8px 20px rgba(0,0,0,.5)}
+.pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:52px;height:52px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:25px;line-height:52px;border:3px solid #ffd54a}
+.turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:2px 5px;font-size:12px;margin-top:2px}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px;align-items:flex-end}.slot{font-size:11px}
+.card{background:linear-gradient(#fff,#eee);color:#111;width:54px;height:76px;border-radius:8px;display:inline-block;margin:3px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
+.card b{position:absolute;left:5px;top:3px;font-size:17px}.card i{position:absolute;left:0;right:0;top:27px;font-size:31px;font-style:normal}.red{color:#d32f2f}
+.deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
+#hand{min-height:96px;padding:8px 2px}#hand .card{width:50px;height:72px;margin-left:-13px;transition:.15s}#hand .card:first-child{margin-left:0}
+#hand .sel{transform:translateY(-17px);outline:3px solid #ffeb3b}#msg{font-weight:bold;color:#fff59d;min-height:22px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}
+</style></head><body>
+<div id="bar">♠ POINTS <span>RUMMY</span> ♥</div>
+<div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
+<div id="table"><div id="players"></div><div id="center"></div></div>
+<div id="msg"></div><div id="hand"></div>
+<div><button class="small" onclick="sortCards()">SORT</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
+<script>
+let me=localStorage.getItem('me')||'',sel=-1;
+document.getElementById('name').value=me;
+async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();}
+function join(){me=document.getElementById('name').value.trim();localStorage.setItem('me',me);post('/join',{name:me,code:document.getElementById('code').value.trim()});}
+function draw(f){post('/draw',{name:me,from:f});}
+function discard(){post('/discard',{name:me,i:sel});sel=-1;}
+function declare(){if(sel<0){alert('Phenkne wala card chuno');return;}if(confirm('Pakka Declare? Galat hua to 80 katega')){post('/declare',{name:me,i:sel});sel=-1;}}
+function drop(){if(confirm('Drop karna hai?'))post('/drop',{name:me});}
+function sortCards(){post('/sort',{name:me});sel=-1;}
+function cardHtml(c,click){if(!c)return '<span class="card"></span>';if(c=='JOKER')return '<span class="card red" onclick="'+click+'"><b>J</b><i>★</i></span>';let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s],cls=(s=='H'||s=='D')?'card red':'card';return '<span class="'+cls+'" onclick="'+click+'"><b>'+r+'</b><i>'+sym+'</i></span>';}
+async function load(){if(!me)return;let d=await (await fetch('/state?name='+encodeURIComponent(me))).json();
+let pos=[[50,7],[88,28],[88,76],[50,94],[12,76],[12,28]];
+document.getElementById('players').innerHTML=d.players.map(function(p,i){return '<div class="pl '+(i==d.turn?'turn':'')+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"><div class="av">👤</div><div class="nm">'+p.name+'<br>'+p.count+' card<br>🪙 '+p.points+(p.drop?'<br>DROP':'')+'</div></div>';}).join('');
+document.getElementById('center').innerHTML='<div class="slot"><span class="card deck" onclick="draw(\\'deck\\')"></span><br>DECK '+d.deck+'</div><div class="slot">'+cardHtml(d.top,"draw('pile')")+'<br>DISCARD</div><div class="slot">'+cardHtml(d.wild,'')+'<br>WILD</div>';
+document.getElementById('msg').innerText=d.msg;
+document.getElementById('hand').innerHTML=d.hand.map(function(c,i){let h=cardHtml(c,'sel='+i+';load()');if(i==sel)h=h.replace('class="card','class="card sel');return h;}).join('');}
+setInterval(load,2000);load();
+</script></body></html>`));
+app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" placeholder="Admin PIN" inputmode="numeric"><button onclick="load()">KHOLO</button><div id="box"></div><script>
+async function post(u,b){b.pin=document.getElementById('pin').value;let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});alert(await r.text());load();}
+function newCode(){post('/newcode',{});}function start(){post('/start',{});}function resetAll(){if(confirm('Sab saaf kar du?'))post('/reset',{});}function kick(n){if(confirm(n+' ko nikalu?'))post('/kick',{name:n});}
+async function load(){let pin=document.getElementById('pin').value;if(!pin)return;let d=await (await fetch('/adminstate?pin='+pin)).json();if(d.error){document.getElementById('box').innerHTML='<p>PIN galat hai</p>';return;}
+document.getElementById('box').innerHTML='<p>Invite Code doston ko bhejo:</p><div id="code">'+d.code+'</div><button onclick="newCode()">🔄 NAYA CODE</button><br><button onclick="start()">▶ ROUND START</button><button onclick="resetAll()">🗑 SAB SAAF</button><h3>Khiladi ('+d.players.length+'/6)</h3>'+d.players.map(function(p){return '<div class="pl">'+p.name+' • 🪙 '+p.points+' <button onclick="kick(\\''+p.name+'\\')">Nikalo</button></div>';}).join('');}
+setInterval(load,3000);
+</script></body></html>`));
+app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,drop:x.drop})),hand:p?p.hand:[],turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg});});
+app.get('/adminstate',(req,res)=>{if(req.query.pin!=PIN)return res.json({error:1});res.json({code:inviteCode,players:players.map(x=>({name:x.name,points:x.points}))});});
+app.post('/newcode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');inviteCode=''+Math.floor(1000+Math.random()*9000);res.send('Naya code: '+inviteCode);});
+app.post('/reset',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=[];deck=[];pile=[];wild=null;started=false;inviteCode=''+Math.floor(1000+Math.random()*9000);msg='Invite code daal ke Join karo';res.send('Sab saaf, naya code: '+inviteCode);});
+app.post('/kick',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=players.filter(x=>x.name!=req.body.name);if(turn>=players.length)turn=0;res.send('Nikaal diya');});
+app.post('/join',(req,res)=>{let n=(req.body.name||'').trim();if(!n)return res.send('Naam likho');if(req.body.code!=inviteCode)return res.send('Invite Code galat hai');if(players.find(x=>x.name==n))return res.send('Join ho gaya');if(players.length>=6)return res.send('6 dost pure ho gaye');players.push({name:n,hand:[],points:10000,drop:false});msg=n+' jud gaya, Admin ke Start ka wait karo';res.send('Join ho gaya, 10000 points mile');});
+app.post('/start',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat hai');if(players.length<2)return res.send('Kam se kam 2 dost chahiye');deck=makeDeck();pile=[];wild=deck.pop();players.forEach(p=>{p.hand=[];p.drop=false;for(let i=0;i<13;i++)p.hand.push(deck.pop());});pile.push(deck.pop());turn=0;drawn=false;started=true;msg=players[0].name+' ki baari, Deck ya Discard dabao';res.send('Round shuru');});
+app.post('/draw',(req,res)=>{let p=players[turn];if(!started||!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(drawn)return res.send('Card utha liya hai, ek phenko');if(req.body.from=='pile'&&pile.length)p.hand.push(pile.pop());else p.hand.push(deck.pop());drawn=true;msg=p.name+' ne card uthaya';res.send('');});
+app.post('/discard',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0)return res.send('Card chuno');pile.push(p.hand.splice(req.body.i,1)[0]);next();msg=players[turn].name+' ki baari';res.send('');});
+app.post('/sort',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(p)p.hand.sort((a,b)=>{if(a=='JOKER')return 1;if(b=='JOKER')return -1;let d=S.indexOf(a.slice(-1))-S.indexOf(b.slice(-1));return d||R.indexOf(a.slice(0,-1))-R.indexOf(b.slice(0,-1));});res.send('');});
+app.post('/declare',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0||p.hand.length!=14)return res.send('Phenkne wala card chuno');let finish=p.hand.splice(req.body.i,1)[0];pile.push(finish);started=false;if(!validHand(p.hand)){p.points-=80;msg=p.name+' ka GALAT Declare! -80 points';return res.send(msg);}let jeeta=0;players.forEach(x=>{if(x!=p&&!x.drop){let k=pts(x);x.points-=k;jeeta+=k;}});p.points+=jeeta;msg=p.name+' jeet gaya! +'+jeeta+' points';res.send(msg);});
+app.post('/drop',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(!p||p.drop)return res.send('Drop nahi hoga');let k=(players[turn]==p&&drawn)?40:20;p.points-=k;p.drop=true;p.hand=[];if(players[turn]==p)next();msg=p.name+' ne Drop kiya, -'+k;res.send(msg);});
+app.listen(process.env.PORT||3000,function(){console.log('Live')});
