@@ -1,90 +1,19 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
-const ADMIN_PIN = "1234";
-let inviteCodes = new Set(["COOL2026", "RUMMY101"]);
-let gameState = { poolLimit:101, firstDropPenalty:20, middleDropPenalty:40, status:"WAITING", players:[], deck:[], discardPile:[], wildJoker:null, turnIndex:0, picked:false };
-
-function createDeck(){
-  const suits=['♠','♥','♦','♣'], ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-    let deck=[];
-      for(let d=0;d<2;d++){
-          for(let s of suits) for(let r of ranks) deck.push({suit:s,rank:r,id:r+s+'_'+d+'_'+Math.random()});
-              deck.push({suit:'🃏',rank:'JOKER',id:'PJ_'+d+'_'+Math.random()});
-                }
-                  for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
-                    return deck;
-                    }
-                    function cardValue(c){
-                      if(!gameState.wildJoker) return 10;
-                        if(c.rank==='JOKER'||c.rank===gameState.wildJoker.rank) return 0;
-                          if(['A','K','Q','J','10'].includes(c.rank)) return 10;
-                            return parseInt(c.rank);
-                            }
-                            function handPoints(h){ return Math.min(80,h.reduce((s,c)=>s+cardValue(c),0)); }
-                            function isJoker(c){ return c.rank==='JOKER'||(gameState.wildJoker&&c.rank===gameState.wildJoker.rank); }
-                            const RV={'A':1,'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13};
-
-                            function meldNatural(cards){
-                              if(cards.some(c=>c.rank==='JOKER')) return null;
-                                if(cards.every(c=>c.rank===cards[0].rank)){
-                                    const s=cards.map(c=>c.suit);
-                                        if(new Set(s).size===s.length) return {type:'set'};
-                                          }
-                                            if(cards.every(c=>c.suit===cards[0].suit)){
-                                                const v=cards.map(c=>RV[c.rank]).sort((a,b)=>a-b);
-                                                    const opts=[v];
-                                                        if(v.includes(1)) opts.push(v.map(x=>x===1?14:x).sort((a,b)=>a-b));
-                                                            for(const o of opts){
-                                                                  let ok=true;
-                                                                        for(let i=1;i<o.length;i++) if(o[i]!==o[i-1]+1) ok=false;
-                                                                              if(ok) return {type:'seq'};
-                                                                                  }
-                                                                                    }
-                                                                                      return null;
-                                                                                      }
-                                                                                      function checkMeld(cards){
-                                                                                        if(cards.length<3||cards.length>4) return null;
-                                                                                          const nat=meldNatural(cards);
-                                                                                            if(nat) return {...nat,pure:true};
-                                                                                              const jokers=cards.filter(isJoker), naturals=cards.filter(c=>!isJoker(c));
-                                                                                                if(!jokers.length) return null;
-                                                                                                  if(!naturals.length) return {type:'seq',pure:false};
-                                                                                                    if(naturals.every(c=>c.rank===naturals[0].rank)){
-                                                                                                        const s=naturals.map(c=>c.suit);
-                                                                                                            if(new Set(s).size===s.length) return {type:'set',pure:false};
-                                                                                                              }
-                                                                                                                if(naturals.every(c=>c.suit===naturals[0].suit)){
-                                                                                                                    const v=naturals.map(c=>RV[c.rank]).sort((a,b)=>a-b);
-                                                                                                                        const opts=[v];
-                                                                                                                            if(v.includes(1)) opts.push(v.map(x=>x===1?14:x).sort((a,b)=>a-b));
-                                                                                                                                for(const o of opts){
-                                                                                                                                      if(new Set(o).size!==o.length) continue;
-                                                                                                                                            if(o[o.length-1]-o[0]+1<=cards.length) return {type:'seq',pure:false};
-                                                                                                                                                }
-                                                                                                                                                  }
-                                                                                                                                                    return null;
-                                                                                                                                                    }
-                                                                                                                                                    function isValid13(hand){
-                                                                                                                                                      const melds=[];
-                                                                                                                                                        function combos(st,picked,size){
-                                                                                                                                                            if(picked.length===size){
-                                                                                                                                                                  const m=checkMeld(picked.map(i=>hand[i]));
-                                                                                                                                                                        if(m) melds.push({idx:[...picked],...m});
-                                                                                                                                                                              return;
-                                                                                                                                                                                  }
-                                                                                                                                                                                      for(let i=st;i<hand.length;i++){ picked.push(i); combos(i+1,picked,size); picked.pop(); }
-                                                                                                                                                                                        }
-                                                                                                                                                                                          combos(0,[],3); combos(0,[],4);
-                                                                                                                                                                                            function dfs(used,seq,pure){
-                                                                                                                                                                                                if(used.size===13) return seq>=2&&pure>=1;
-                                                                                                                                                                                                    let f=0; while(used.has(f)) f++;
-                                                                                                                                                                                                        for(const m of melds){
-                                                                                                                                                                                                              if(!m.idx.includes(f)||m.idx.some(i=>used.has(i))) continue;
-                                                                                                                                                                                                                    m.idx.forEach(i=>used.add(i));
+const express=require('express');const http=require('http');const {Server}=require('socket.io');const app=express();const server=http.createServer(app);const io=new Server(server);const ADMIN_PIN="1234";
+let players=[],deck=[],discardPile=[],wild=null,turn=0,started=false,drew=false,winner=null,scores={};
+function makeDeck(){let d=[],suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];for(let k=0;k<2;k++)for(let s of suits)for(let r of ranks)d.push({id:Math.random().toString(36).slice(2),suit:s,rank:r,label:r+s,pts:['A','J','Q','K'].includes(r)?10:parseInt(r)});d.push({id:'j1'+Date.now(),suit:'★',rank:'JOKER',label:'JOKER',pts:0});d.push({id:'j2'+Date.now(),suit:'★',rank:'JOKER',label:'JOKER',pts:0});return d.sort(()=>Math.random()-.5)}
+function pts(hand){return Math.min(80,hand.reduce((a,c)=>a+((wild&&c.rank===wild.rank)||c.rank==='JOKER'?0:c.pts),0))}
+function state(){return{players:players.map(p=>({id:p.id,name:p.name,count:p.hand.length,points:scores[p.name]||0})),started,turnId:players[turn]?players[turn].id:null,drew,wild,discardTop:discardPile[discardPile.length-1]||null,deckCount:deck.length,winner}}
+function send(){players.forEach(p=>io.to(p.id).emit('state',{...state(),hand:p.hand,me:p.id}))}
+io.on('connection',s=>{s.on('join',name=>{name=(name||'Player').trim().slice(0,15);if(players.length>=6)return s.emit('msg','Table full hai, 6 dost ho gaye');if(started)return s.emit('msg','Game chalu hai, next round tak ruko');players.push({id:s.id,name,hand:[]});if(!(name in scores))scores[name]=0;send()});
+s.on('start',pin=>{if(pin!==ADMIN_PIN)return s.emit('msg','Admin PIN galat hai');if(players.length<2)return s.emit('msg','Kam se kam 2 dost chahiye');deck=makeDeck();discardPile=[];winner=null;started=true;drew=false;turn=0;players.forEach(p=>p.hand=deck.splice(0,13));wild=deck.pop();discardPile.push(deck.pop());send()});
+s.on('draw',from=>{let p=players[turn];if(!started||!p||p.id!==s.id||drew)return;let c=from==='discard'?discardPile.pop():deck.pop();if(!c)return;p.hand.push(c);drew=true;send()});
+s.on('discard',id=>{let p=players[turn];if(!started||!p||p.id!==s.id||!drew)return;let i=p.hand.findIndex(c=>c.id===id);if(i<0)return;discardPile.push(p.hand.splice(i,1)[0]);drew=false;turn=(turn+1)%players.length;send()});
+s.on('declare',id=>{let p=players[turn];if(!started||!p||p.id!==s.id||!drew||p.hand.length!==14)return s.emit('msg','Pehle card uthao, phir 1 card chun ke Declare dabao');let i=p.hand.findIndex(c=>c.id===id);if(i<0)return;p.hand.splice(i,1);winner=p.name;started=false;players.forEach(x=>{if(x.id!==p.id)scores[x.name]=(scores[x.name]||0)+pts(x.hand)});send();io.emit('msg','🏆 '+winner+' jeet gaya! Points jud gaye. Admin phir Start kare to naya round.')});
+s.on('drop',()=>{let p=players[turn];if(!started||!p||p.id!==s.id)return;scores[p.name]=(scores[p.name]||0)+(drew?40:20);p.hand=[];if(players.filter(x=>x.hand.length).length===1){winner=players.find(x=>x.hand.length).name;started=false}drew=false;do{turn=(turn+1)%players.length}while(started&&players[turn].hand.length===0);send()});
+s.on('reset',pin=>{if(pin!==ADMIN_PIN)return;players=[];started=false;winner=null;scores={};send()});
+s.on('disconnect',()=>{players=players.filter(p=>p.id!==s.id);if(turn>=players.length)turn=0;send()});send()});
+app.get('/',(req,res)=>res.send(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>13 Card Rummy</title><style>body{font-family:Arial;background:#087f3f;color:#fff;margin:0;padding:10px;text-align:center}button{padding:10px 14px;margin:5px;border:0;border-radius:8px;font-weight:bold}input{padding:11px;border-radius:8px;border:0}.card{display:inline-block;background:#fff;color:#000;width:52px;height:74px;margin:3px;border-radius:7px;padding:4px;box-sizing:border-box;font-weight:bold;cursor:pointer;vertical-align:top}.red{color:red}.sel{outline:4px solid gold;transform:translateY(-8px)}.box{background:#0006;padding:10px;border-radius:10px;margin:8px}</style><h2>🃏 13 Card Points Rummy</h2><div id=join><input id=name placeholder="Apna naam"><button onclick="join()">Join Karo</button></div><div class=box id=info></div><div id=players></div><div class=box><div>Wild Joker: <b id=wild>-</b> | Deck: <b id=deck>0</b></div><button onclick="draw('deck')">Deck Se Uthao</button><button onclick="draw('discard')">Upar Wala Uthao: <span id=top>-</span></button></div><h3>Mere Card (<span id=count>0</span>)</h3><div id=hand></div><button onclick="sortHand()">Sort</button><button onclick="discard()">Chuna Card Phenko</button><button style="background:gold" onclick="declare()">🏆 Declare</button><button onclick="if(confirm('Drop karna hai?'))socket.emit('drop')">Drop</button><div class=box><button style="background:#ffcf3f" onclick="start()">Admin: Round Start</button><button onclick="reset()">Admin: Reset</button><p>2 se 6 dost | Jeetne wale ko 0, baki ko card ke points, zyada se zyada 80 | Drop: 20 / 40</p></div><script src="/socket.io/socket.io.js"><\/script><script>const socket=io();let hand=[],sel=null,me=null;function join(){socket.emit('join',document.getElementById('name').value);document.getElementById('join').style.display='none'}function start(){socket.emit('start',prompt('Admin PIN dalo'))}function reset(){socket.emit('reset',prompt('Admin PIN dalo'))}function draw(f){socket.emit('draw',f)}function discard(){if(!sel)return alert('Pehle 1 card chuno');socket.emit('discard',sel);sel=null}function declare(){if(!sel)return alert('Phenkne wala 1 card chuno, phir Declare dabao');socket.emit('declare',sel);sel=null}function sortHand(){const o={A:1,2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13,JOKER:99};hand.sort((a,b)=>a.suit.localeCompare(b.suit)||o[a.rank]-o[b.rank]);render()}function render(){document.getElementById('count').textContent=hand.length;document.getElementById('hand').innerHTML=hand.map(c=>'<div class="card '+((c.suit=='♥'||c.suit=='♦')?'red ':'')+(sel===c.id?'sel':'')+'" onclick="sel=\\''+c.id+'\\';render()">'+c.label+'</div>').join('')}socket.on('msg',m=>alert(m));socket.on('state',s=>{me=s.me;hand=s.hand||[];document.getElementById('wild').textContent=s.wild?s.wild.label:'-';document.getElementById('deck').textContent=s.deckCount;document.getElementById('top').textContent=s.discardTop?s.discardTop.label:'-';document.getElementById('players').innerHTML=s.players.map(p=>'<div class=box>'+(s.turnId===p.id?'👉 ':'')+p.name+' | Card: '+p.count+' | Points: '+p.points+'</div>').join('');document.getElementById('info').textContent=s.winner?'🏆 Winner: '+s.winner:!s.started?'Waiting... 2-6 dost join karo, Admin Round Start kare':s.turnId===me?(s.drew?'Ab 1 card chun ke Phenko ya Declare karo':'Tumhari baari hai, card uthao'):'Dusre ki baari hai, ruko';render()})<\/script>`));
+server.listen(process.env.PORT||3000,()=>console.log('13 Card Rummy Live'));                                                                                                                                            m.idx.forEach(i=>used.add(i));
                                                                                                                                                                                                                           if(dfs(used,seq+(m.type==='seq'?1:0),pure+(m.type==='seq'&&m.pure?1:0))) return true;
                                                                                                                                                                                                                                 m.idx.forEach(i=>used.delete(i));
                                                                                                                                                                                                                                     }
