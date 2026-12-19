@@ -78,26 +78,32 @@ function validHand(hand){
   return rec(0,0,0);
 }
 app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Points Rummy</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial;background:radial-gradient(circle,#0b6b35,#043d1e 75%);color:#fff;text-align:center;overflow-x:hidden}
-#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:9px;font-size:20px;font-weight:bold}#bar span{color:#ffd54a}
-input{padding:9px;border-radius:20px;border:0;width:110px;margin:2px}button{padding:10px 14px;margin:4px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
-#join{padding:7px;background:rgba(0,0,0,.25)}#table{position:relative;height:330px;margin:18px 8px;border:14px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e,0 8px 20px rgba(0,0,0,.5)}
-.pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:52px;height:52px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:25px;line-height:52px;border:3px solid #ffd54a}
-.turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:2px 5px;font-size:12px;margin-top:2px}
-#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:14px;align-items:flex-end}.slot{font-size:11px}
-.card{background:linear-gradient(#fff,#eee);color:#111;width:54px;height:76px;border-radius:8px;display:inline-block;margin:3px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
-.card b{position:absolute;left:5px;top:3px;font-size:17px}.card i{position:absolute;left:0;right:0;top:27px;font-size:31px;font-style:normal}.red{color:#d32f2f}
+*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:radial-gradient(circle,#0b6b35,#043d1e 75%);color:#fff;text-align:center}
+#app{width:100vw;height:100vh;overflow:hidden;background:radial-gradient(circle,#0b6b35,#043d1e 75%)}
+@media (orientation:portrait){#app{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;position:absolute;left:100vw;top:0}}
+#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:4px;font-size:17px;font-weight:bold}#bar span{color:#ffd54a}
+input{padding:6px;border-radius:20px;border:0;width:105px;margin:2px}button{padding:7px 11px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
+#join{padding:3px;background:rgba(0,0,0,.25)}#table{position:relative;height:48%;margin:14px 45px 4px;border:12px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e,0 8px 20px rgba(0,0,0,.5)}
+.pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:42px;height:42px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:21px;line-height:42px;border:3px solid #ffd54a}
+.turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:1px 5px;font-size:11px;margin-top:1px}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px}
+.card{background:linear-gradient(#fff,#eee);color:#111;width:48px;height:66px;border-radius:8px;display:inline-block;margin:3px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
+.card b{position:absolute;left:5px;top:3px;font-size:16px}.card i{position:absolute;left:0;right:0;top:23px;font-size:28px;font-style:normal}.red{color:#d32f2f}
 .deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
-#hand{min-height:96px;padding:8px 2px}#hand .card{width:50px;height:72px;margin-left:-13px;transition:.15s}#hand .card:first-child{margin-left:0}
-#hand .sel{transform:translateY(-17px);outline:3px solid #ffeb3b}#msg{font-weight:bold;color:#fff59d;min-height:22px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}
-</style></head><body>
+#hand{min-height:88px;padding:2px}#hand .card{width:46px;height:64px;margin-left:-10px;transition:.15s}#hand .card:first-child{margin-left:0}
+#hand .sel{transform:translateY(-14px);outline:3px solid #ffeb3b}#hand .mark{transform:translateY(-14px);outline:4px solid #29b6f6}
+.grp{display:inline-block;border:2px solid #4fc3f7;border-radius:12px;padding:15px 7px 4px;margin:3px;position:relative;background:rgba(0,0,0,.20);vertical-align:top}
+.grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:11px;color:#b3e5fc;font-weight:bold}
+#msg{font-weight:bold;color:#fff59d;min-height:19px;font-size:14px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}
+</style></head><body><div id="app">
 <div id="bar">♠ POINTS <span>RUMMY</span> ♥</div>
 <div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
 <div id="msg"></div><div id="hand"></div>
-<div><button class="small" onclick="sortCards()">SORT</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
-<script>
-let me=localStorage.getItem('me')||'',sel=-1;
+<div><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
+</div><script>
+let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[];
+let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
 document.getElementById('name').value=me;
 async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();}
 function join(){me=document.getElementById('name').value.trim();localStorage.setItem('me',me);post('/join',{name:me,code:document.getElementById('code').value.trim()});}
@@ -106,13 +112,35 @@ function discard(){post('/discard',{name:me,i:sel});sel=-1;}
 function declare(){if(sel<0){alert('Phenkne wala card chuno');return;}if(confirm('Pakka Declare? Galat hua to 80 katega')){post('/declare',{name:me,i:sel});sel=-1;}}
 function drop(){if(confirm('Drop karna hai?'))post('/drop',{name:me});}
 function sortCards(){post('/sort',{name:me});sel=-1;}
-function cardHtml(c,click){if(!c)return '<span class="card"></span>';if(c=='JOKER')return '<span class="card red" onclick="'+click+'"><b>J</b><i>★</i></span>';let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s],cls=(s=='H'||s=='D')?'card red':'card';return '<span class="'+cls+'" onclick="'+click+'"><b>'+r+'</b><i>'+sym+'</i></span>';}
+function groupMode(){gmode=!gmode;mark=[];document.getElementById('gbtn').innerText=gmode?'GROUP BAND':'GROUP';load();}
+function makeGroup(){if(mark.length<3||mark.length>4){alert('3 ya 4 card chuno, abhi '+mark.length+' chune hain');return;}let codes=mark.map(function(i){return lastHand[i];});groups=groups.filter(function(g){return !g.some(function(c){return codes.includes(c);});});groups.push(codes);localStorage.setItem('groups',JSON.stringify(groups));mark=[];gmode=false;document.getElementById('gbtn').innerText='GROUP';load();}
+function clearGroups(){groups=[];mark=[];localStorage.setItem('groups','[]');load();}
+function cardTap(i){if(gmode){let k=mark.indexOf(i);if(k>=0)mark.splice(k,1);else if(mark.length<4)mark.push(i);else alert('Zyada se zyada 4 card');}else sel=i;load();}
+function cardHtml(c,click,extra){if(!c)return '<span class="card"></span>';if(c=='JOKER')return '<span class="card red '+(extra||'')+'" onclick="'+click+'"><b>J</b><i>★</i></span>';let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s],cls=(s=='H'||s=='D')?'card red':'card';return '<span class="'+cls+' '+(extra||'')+'" onclick="'+click+'"><b>'+r+'</b><i>'+sym+'</i></span>';}
+function renderHand(hand){
+  lastHand=hand;
+  let count={};hand.forEach(function(c){count[c]=(count[c]||0)+1;});
+  groups=groups.filter(function(g){let need={};g.forEach(function(c){need[c]=(need[c]||0)+1;});for(let c in need){if((count[c]||0)<need[c])return false;}for(let c in need)count[c]-=need[c];return true;});
+  localStorage.setItem('groups',JSON.stringify(groups));
+  let used={},html='';
+  groups.forEach(function(g,gi){
+    html+='<span class="grp" data-label="Group '+(gi+1)+'">';
+    g.forEach(function(c){
+      let idx=-1;for(let i=0;i<hand.length;i++){if(hand[i]==c&&!used[i]){idx=i;break;}}
+      if(idx>=0){used[idx]=1;html+=cardHtml(c,'cardTap('+idx+')',(idx==sel?'sel':'')+(mark.includes(idx)?' mark':''));}
+    });
+    html+='</span>';
+  });
+  hand.forEach(function(c,i){if(!used[i])html+=cardHtml(c,'cardTap('+i+')',(i==sel?'sel':'')+(mark.includes(i)?' mark':''));});
+  if(gmode)html='<div style="color:#b3e5fc;font-weight:bold">Group ke 3-4 card chuno ('+mark.length+'/4), phir GROUP PAKKA dabao</div>'+html;
+  return html;
+}
 async function load(){if(!me)return;let d=await (await fetch('/state?name='+encodeURIComponent(me))).json();
-let pos=[[50,7],[88,28],[88,76],[50,94],[12,76],[12,28]];
-document.getElementById('players').innerHTML=d.players.map(function(p,i){return '<div class="pl '+(i==d.turn?'turn':'')+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"><div class="av">👤</div><div class="nm">'+p.name+'<br>'+p.count+' card<br>🪙 '+p.points+(p.drop?'<br>DROP':'')+'</div></div>';}).join('');
+let pos=[[50,4],[90,25],[90,78],[50,97],[10,78],[10,25]];
+document.getElementById('players').innerHTML=d.players.map(function(p,i){return '<div class="pl '+(i==d.turn?'turn':'')+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"><div class="av">👤</div><div class="nm">'+p.name+'<br>'+p.count+' card • 🪙 '+p.points+(p.drop?'<br>DROP':'')+'</div></div>';}).join('');
 document.getElementById('center').innerHTML='<div class="slot"><span class="card deck" onclick="draw(\\'deck\\')"></span><br>DECK '+d.deck+'</div><div class="slot">'+cardHtml(d.top,"draw('pile')")+'<br>DISCARD</div><div class="slot">'+cardHtml(d.wild,'')+'<br>WILD</div>';
 document.getElementById('msg').innerText=d.msg;
-document.getElementById('hand').innerHTML=d.hand.map(function(c,i){let h=cardHtml(c,'sel='+i+';load()');if(i==sel)h=h.replace('class="card','class="card sel');return h;}).join('');}
+document.getElementById('hand').innerHTML=renderHand(d.hand);}
 setInterval(load,2000);load();
 </script></body></html>`));
 app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" placeholder="Admin PIN" inputmode="numeric"><button onclick="load()">KHOLO</button><div id="box"></div><script>
