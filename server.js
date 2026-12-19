@@ -78,29 +78,30 @@ function validHand(hand){
   return rec(0,0,0);
 }
 app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Points Rummy</title><style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:radial-gradient(circle,#0b6b35,#043d1e 75%);color:#fff;text-align:center}
-#app{width:100vw;height:100vh;overflow:hidden;background:radial-gradient(circle,#0b6b35,#043d1e 75%)}
-@media (orientation:portrait){#app{width:100vh;height:100vw;transform:rotate(90deg);transform-origin:top left;position:absolute;left:100vw;top:0}}
-#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:4px;font-size:17px;font-weight:bold}#bar span{color:#ffd54a}
-input{padding:6px;border-radius:20px;border:0;width:105px;margin:2px}button{padding:7px 11px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
-#join{padding:3px;background:rgba(0,0,0,.25)}#table{position:relative;height:48%;margin:14px 45px 4px;border:12px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e,0 8px 20px rgba(0,0,0,.5)}
-.pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:42px;height:42px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:21px;line-height:42px;border:3px solid #ffd54a}
+*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#043d1e;color:#fff;text-align:center}
+#app{width:100vw;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle,#0b6b35,#043d1e 75%)}
+@media (orientation:portrait){#app{width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left;position:absolute;left:100vw;top:0}}
+#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:2px;font-size:15px;font-weight:bold;flex:none}#bar span{color:#ffd54a}
+input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
+#join{padding:2px;background:rgba(0,0,0,.25);flex:none}#table{position:relative;flex:1;min-height:0;margin:12px 55px 2px;border:11px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e}
+.pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:38px;height:38px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:19px;line-height:38px;border:3px solid #ffd54a}
 .turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:1px 5px;font-size:11px;margin-top:1px}
 #center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px}
-.card{background:linear-gradient(#fff,#eee);color:#111;width:48px;height:66px;border-radius:8px;display:inline-block;margin:3px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
-.card b{position:absolute;left:5px;top:3px;font-size:16px}.card i{position:absolute;left:0;right:0;top:23px;font-size:28px;font-style:normal}.red{color:#d32f2f}
+.card{background:linear-gradient(#fff,#eee);color:#111;width:46px;height:62px;border-radius:8px;display:inline-block;margin:2px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
+.card b{position:absolute;left:5px;top:3px;font-size:15px}.card i{position:absolute;left:0;right:0;top:21px;font-size:26px;font-style:normal}.red{color:#d32f2f}
 .deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
-#hand{min-height:88px;padding:2px}#hand .card{width:46px;height:64px;margin-left:-10px;transition:.15s}#hand .card:first-child{margin-left:0}
-#hand .sel{transform:translateY(-14px);outline:3px solid #ffeb3b}#hand .mark{transform:translateY(-14px);outline:4px solid #29b6f6}
-.grp{display:inline-block;border:2px solid #4fc3f7;border-radius:12px;padding:15px 7px 4px;margin:3px;position:relative;background:rgba(0,0,0,.20);vertical-align:top}
-.grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:11px;color:#b3e5fc;font-weight:bold}
-#msg{font-weight:bold;color:#fff59d;min-height:19px;font-size:14px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}
+#msg{font-weight:bold;color:#fff59d;height:19px;flex:none;font-size:14px}
+#hand{height:82px;flex:none;padding:1px;overflow:hidden}#hand .card{width:44px;height:60px;margin-left:-9px;transition:.15s}#hand .card:first-child{margin-left:0}
+#hand .sel{transform:translateY(-12px);outline:3px solid #ffeb3b}#hand .mark{transform:translateY(-12px);outline:4px solid #29b6f6}
+.grp{display:inline-block;border:2px solid #4fc3f7;border-radius:12px;padding:14px 6px 3px;margin:2px;position:relative;background:rgba(0,0,0,.20);vertical-align:top}
+.grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:10px;color:#b3e5fc;font-weight:bold}
+#btns{flex:none;padding-bottom:3px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}
 </style></head><body><div id="app">
 <div id="bar">♠ POINTS <span>RUMMY</span> ♥</div>
 <div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
 <div id="msg"></div><div id="hand"></div>
-<div><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
+<div id="btns"><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
 </div><script>
 let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[];
 let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
@@ -132,11 +133,11 @@ function renderHand(hand){
     html+='</span>';
   });
   hand.forEach(function(c,i){if(!used[i])html+=cardHtml(c,'cardTap('+i+')',(i==sel?'sel':'')+(mark.includes(i)?' mark':''));});
-  if(gmode)html='<div style="color:#b3e5fc;font-weight:bold">Group ke 3-4 card chuno ('+mark.length+'/4), phir GROUP PAKKA dabao</div>'+html;
+  if(gmode)html='<div style="color:#b3e5fc;font-weight:bold;font-size:13px">Group ke 3-4 card chuno ('+mark.length+'/4), phir GROUP PAKKA dabao</div>'+html;
   return html;
 }
 async function load(){if(!me)return;let d=await (await fetch('/state?name='+encodeURIComponent(me))).json();
-let pos=[[50,4],[90,25],[90,78],[50,97],[10,78],[10,25]];
+let pos=[[50,2],[92,22],[92,80],[50,99],[8,80],[8,22]];
 document.getElementById('players').innerHTML=d.players.map(function(p,i){return '<div class="pl '+(i==d.turn?'turn':'')+'" style="left:'+pos[i][0]+'%;top:'+pos[i][1]+'%"><div class="av">👤</div><div class="nm">'+p.name+'<br>'+p.count+' card • 🪙 '+p.points+(p.drop?'<br>DROP':'')+'</div></div>';}).join('');
 document.getElementById('center').innerHTML='<div class="slot"><span class="card deck" onclick="draw(\\'deck\\')"></span><br>DECK '+d.deck+'</div><div class="slot">'+cardHtml(d.top,"draw('pile')")+'<br>DISCARD</div><div class="slot">'+cardHtml(d.wild,'')+'<br>WILD</div>';
 document.getElementById('msg').innerText=d.msg;
