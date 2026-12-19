@@ -98,9 +98,27 @@ app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport
 *{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#043d1e;color:#fff;text-align:center}
 #app{width:100vw;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle,#0b6b35,#043d1e 75%)}
 @media (orientation:portrait){#app{width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left;position:absolute;left:100vw;top:0}}
-#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:2px;font-size:15px;font-weight:bold;flex:none}#bar span{color:#ffd54a}
+#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:2px;font-size:15px;font-weight:bold;flex:none;position:relative}#bar span{color:#ffd54a}
+#nameBtn{position:absolute;right:6px;top:1px;padding:2px 8px;font-size:12px}
 input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
-#join{padding:2px;background:rgba(0,0,0,.25);flex:none}#table{position:relative;flex:1;min-height:0;margin:12px 55px 2px;border:11px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e}
+#join{padding:2px;background:rgba(0,0,0,.25);flex:none}
+#dealer{display:none;align-items:center;justify-content:center;gap:14px;padding:4px;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(122,31,31,.75),rgba(0,0,0,.55));flex:none;border-bottom:3px solid #ffd54a;overflow:hidden}
+@keyframes bob{0%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}100%{transform:translateY(0) rotate(-2deg)}}
+@keyframes glowPulse{0%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}50%{box-shadow:0 0 34px #ffeb3b,0 0 0 6px #ffd54a}100%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}}
+@keyframes fanWave{0%{transform:rotate(-24deg)}50%{transform:rotate(20deg)}100%{transform:rotate(-24deg)}}
+@keyframes floatSuit{0%{transform:translateY(6px) rotate(-12deg);opacity:.55}50%{transform:translateY(-8px) rotate(14deg);opacity:1}100%{transform:translateY(6px) rotate(-12deg);opacity:.55}}
+@keyframes shine{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes bubblePop{0%{transform:scale(1)}50%{transform:scale(1.045)}100%{transform:scale(1)}}
+.dealerWrap{position:relative;width:104px;height:78px;flex:none}
+.dealerCircle{width:66px;height:66px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8e1,#ffb300 68%,#e65100);display:flex;align-items:center;justify-content:center;animation:glowPulse 1.4s infinite}
+.dealerMan{font-size:50px;line-height:1;animation:bob 1.15s infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55))}
+.dealerFan{position:absolute;right:-4px;bottom:12px;font-size:30px;transform-origin:bottom left;animation:fanWave .75s infinite;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.dealerSuit{position:absolute;font-size:18px;font-weight:bold;animation:floatSuit 1.6s infinite;text-shadow:0 0 8px #ffd54a}
+.ds1{left:0;top:2px;color:#fff}.ds2{right:2px;top:0;color:#ff8a80;animation-delay:.35s}.ds3{left:4px;bottom:16px;color:#ff8a80;animation-delay:.7s}.ds4{right:8px;bottom:34px;color:#fff;animation-delay:1.05s}
+.dealerName{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:bold;color:#442c00;padding:2px 10px;border-radius:12px;background:linear-gradient(110deg,#b8860b,#fff59d,#ffb300,#fff59d,#b8860b);background-size:200% auto;animation:shine 2s linear infinite;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:16px;padding:10px 16px;border-radius:20px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:55%}
+#dealerTxt:before{content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);border:8px solid transparent;border-right-color:#ffd54a;border-left:0}
+#table{position:relative;flex:1;min-height:0;margin:12px 55px 2px;border:11px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e}
 .pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:38px;height:38px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:19px;line-height:38px;border:3px solid #ffd54a}
 .turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:1px 5px;font-size:11px;margin-top:1px}
 @keyframes chamak{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -120,16 +138,18 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:10px;color:#b3e5fc;font-weight:bold}
 #btns{flex:none;padding-bottom:3px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}
 </style></head><body><div id="app">
-<div id="bar">♠ POINTS <span>RUMMY</span> ♥</div>
+<div id="bar">♠ POINTS <span>RUMMY</span> ♥<button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
 <div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
+<div id="dealer"><div class="dealerWrap"><span class="dealerSuit ds1">♠</span><span class="dealerSuit ds2">♥</span><span class="dealerSuit ds3">♦</span><span class="dealerSuit ds4">♣</span><div class="dealerCircle"><div class="dealerMan">👳</div></div><span class="dealerFan">🂠</span><div class="dealerName">👑 Ramu Dealer</div></div><div id="dealerTxt">Sab jud jao, main patte baantunga</div></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
 <div id="timerWrap"><div id="timerBar"></div><div id="timerTxt"></div></div>
 <div id="msg"></div><div id="hand"></div>
 <div id="btns"><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
 </div><script>
-let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null;
+let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null,joinShow=true;
 let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
 document.getElementById('name').value=me;
+function toggleJoin(){joinShow=!joinShow;document.getElementById('join').style.display=joinShow?'block':'none';document.getElementById('dealer').style.display=joinShow?'none':'flex';}
 function unlockAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state=='suspended')audioCtx.resume();}catch(e){}}
 function beep(freq,delay){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);let t=audioCtx.currentTime+delay;o.start(t);o.stop(t+0.18);}
 function slideSound(from,to,dur,type,vol){unlockAudio();if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;let t=audioCtx.currentTime;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);}
@@ -137,7 +157,7 @@ function drawSound(){slideSound(500,1200,0.16,'triangle',0.30);}
 function discardSound(){slideSound(700,180,0.18,'square',0.18);setTimeout(function(){slideSound(220,90,0.12,'sine',0.35);},40);if(navigator.vibrate)navigator.vibrate(40);}
 function myTurnAlert(){unlockAudio();beep(880,0);beep(1174,0.22);if(navigator.vibrate)navigator.vibrate([250,120,250]);}
 async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();return t;}
-function join(){unlockAudio();me=document.getElementById('name').value.trim();localStorage.setItem('me',me);post('/join',{name:me,code:document.getElementById('code').value.trim()});}
+async function join(){unlockAudio();me=document.getElementById('name').value.trim();localStorage.setItem('me',me);let t=await post('/join',{name:me,code:document.getElementById('code').value.trim()});if(t&&t.includes('Join ho gaya')){joinShow=false;}}
 async function draw(f){unlockAudio();let t=await post('/draw',{name:me,from:f});if(!t)drawSound();}
 async function discard(){unlockAudio();let t=await post('/discard',{name:me,i:sel});if(!t)discardSound();sel=-1;}
 function declare(){if(sel<0){alert('Phenkne wala card chuno');return;}if(confirm('Pakka Declare? Galat hua to 80 katega')){post('/declare',{name:me,i:sel});sel=-1;}}
@@ -168,6 +188,12 @@ function renderHand(hand){
 }
 async function load(){if(!me)return;let d=await (await fetch('/state?name='+encodeURIComponent(me))).json();
 let pos=[[50,2],[92,22],[92,80],[50,99],[8,80],[8,22]];
+let joined=d.players.some(function(p){return p.name==me;});
+if(joined&&joinShow&&document.activeElement.tagName!='INPUT'){joinShow=false;}
+document.getElementById('join').style.display=joinShow?'block':'none';
+document.getElementById('dealer').style.display=joinShow?'none':'flex';
+let turnName=d.players[d.turn]?d.players[d.turn].name:'';
+document.getElementById('dealerTxt').innerText=!d.started?'Sab jud jao, main patte baantunga':(turnName==me?'Tumhari baari hai, card uthao!':turnName+' ki baari hai');
 let isMyTurn=!!(d.started&&d.players[d.turn]&&d.players[d.turn].name==me);
 if(isMyTurn&&!wasMyTurn)myTurnAlert();
 wasMyTurn=isMyTurn;
