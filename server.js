@@ -4,6 +4,7 @@ app.use(express.json());
 let players=[],deck=[],pile=[],turn=0,wild=null,started=false,drawn=false,msg='Invite code daal ke Join karo';
 let inviteCode=''+Math.floor(1000+Math.random()*9000);
 let turnEnds=0,mode='points',poolLimit=101;
+let broadcastText='',broadcastAt=0;
 const PIN='4752',TURN_TIME=30;
 const S=['S','H','D','C'],R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 function makeDeck(){let d=[];for(let k=0;k<2;k++)for(let s of S)for(let r of R)d.push(r+s);d.push('JOKER','JOKER');for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
@@ -97,14 +98,17 @@ function validHand(hand){
   return rec(0,0,0);
 }
 app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Points Rummy</title><style>
-*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#043d1e;color:#fff;text-align:center}
-#app{width:100vw;height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative;background:radial-gradient(circle,#0b6b35,#043d1e 75%)}
+*{box-sizing:border-box}html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#fff3e0;color:#263238;text-align:center}
+#app{width:100vw;height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative;background:radial-gradient(circle,#fffde7,#ffe0b2 78%)}
 @media (orientation:portrait){#app{width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:top left;position:absolute;left:100vw;top:0}}
-#bar{background:linear-gradient(#7a1f1f,#4d0d0d);padding:2px;font-size:15px;font-weight:bold;flex:none;position:relative}#bar span{color:#ffd54a}
+#bar{background:linear-gradient(#7a1f1f,#4d0d0d);color:#fff;padding:2px;font-size:15px;font-weight:bold;flex:none;position:relative}#bar span{color:#ffd54a}
 #modeTxt{background:#ffd54a;color:#4d0d0d;border-radius:12px;padding:1px 10px;margin-left:8px;font-size:13px}
 #nameBtn{position:absolute;right:6px;top:1px;padding:2px 8px;font-size:12px}
 input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
-#join{padding:2px;background:rgba(0,0,0,.25);flex:none}
+#join{padding:2px;background:rgba(255,255,255,.45);flex:none}
+@keyframes broadcastIn{0%{transform:translate(-50%,-30px) scale(.8);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
+#broadcast{display:none;position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:50;background:linear-gradient(#fff,#fff3c4);color:#4d0d0d;font-size:19px;font-weight:bold;padding:12px 22px;border-radius:20px;border:3px solid #ffb300;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:82%;animation:broadcastIn .35s}
+#broadcast small{display:block;font-size:11px;color:#8d6e00}
 #dealer{display:none;align-items:center;gap:10px;position:absolute;left:8px;top:28px;z-index:20;pointer-events:none}
 @keyframes bob{0%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}100%{transform:translateY(0) rotate(-2deg)}}
 @keyframes glowPulse{0%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}50%{box-shadow:0 0 34px #ffeb3b,0 0 0 6px #ffd54a}100%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}}
@@ -117,45 +121,46 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .dealerMan{font-size:50px;line-height:1;animation:bob 1.15s infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55))}
 .dealerFan{position:absolute;right:-4px;bottom:12px;font-size:30px;transform-origin:bottom left;animation:fanWave .75s infinite;filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
 .dealerSuit{position:absolute;font-size:18px;font-weight:bold;animation:floatSuit 1.6s infinite;text-shadow:0 0 8px #ffd54a}
-.ds1{left:0;top:2px;color:#fff}.ds2{right:2px;top:0;color:#ff8a80;animation-delay:.35s}.ds3{left:4px;bottom:16px;color:#ff8a80;animation-delay:.7s}.ds4{right:8px;bottom:34px;color:#fff;animation-delay:1.05s}
+.ds1{left:0;top:2px;color:#37474f}.ds2{right:2px;top:0;color:#d32f2f;animation-delay:.35s}.ds3{left:4px;bottom:16px;color:#d32f2f;animation-delay:.7s}.ds4{right:8px;bottom:34px;color:#37474f;animation-delay:1.05s}
 .dealerName{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:bold;color:#442c00;padding:2px 10px;border-radius:12px;background:linear-gradient(110deg,#b8860b,#fff59d,#ffb300,#fff59d,#b8860b);background-size:200% auto;animation:shine 2s linear infinite;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 #dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:18px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:300px}
 #dealerTxt:before{content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);border:8px solid transparent;border-right-color:#ffd54a;border-left:0}
-#table{position:relative;flex:1;min-height:0;margin:12px 55px 2px;border:11px solid #6d3b16;border-radius:50%;background:radial-gradient(ellipse,#159947,#076b32 70%);box-shadow:inset 0 0 45px #043d1e}
+#table{position:relative;flex:1;min-height:0;margin:12px 55px 2px;border:11px solid #8d6e63;border-radius:50%;background:radial-gradient(ellipse,#ffffff,#bbdefb 58%,#64b5f6);box-shadow:inset 0 0 45px rgba(21,101,192,.45),0 6px 18px rgba(0,0,0,.22)}
 .pl{position:absolute;transform:translate(-50%,-50%);width:82px}.av{width:38px;height:38px;margin:auto;border-radius:50%;background:linear-gradient(#fff,#bdbdbd);font-size:19px;line-height:38px;border:3px solid #ffd54a}
-.turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(0,0,0,.65);border-radius:12px;padding:1px 5px;font-size:11px;margin-top:1px}
+.turn .av{box-shadow:0 0 0 5px #ffeb3b,0 0 25px #ffeb3b}.nm{background:rgba(38,50,56,.78);color:#fff;border-radius:12px;padding:1px 5px;font-size:11px;margin-top:1px}
 @keyframes chamak{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
 .myturn .av{background:linear-gradient(#ff9800,#e65100);border-color:#fff;box-shadow:0 0 0 6px #ffeb3b,0 0 35px #ff9800;animation:chamak .6s infinite}
 .myturn .nm{background:#e65100;color:#fff;font-weight:bold}
-#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px}
-.card{background:linear-gradient(#fff,#eee);color:#111;width:46px;height:62px;border-radius:8px;display:inline-block;margin:2px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.45);vertical-align:top}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px;color:#263238;font-weight:bold}
+.card{background:linear-gradient(#fff,#eceff1);color:#111;width:46px;height:62px;border-radius:8px;display:inline-block;margin:2px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.35);vertical-align:top;border:1px solid #b0bec5}
 .card b{position:absolute;left:5px;top:3px;font-size:15px}.card i{position:absolute;left:0;right:0;top:21px;font-size:26px;font-style:normal}.red{color:#d32f2f}
 .deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
 @keyframes drawIn{0%{transform:translate(-160px,-130px) rotate(-28deg) scale(.65);opacity:0}55%{opacity:1}100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}}
 @keyframes flyOut{0%{transform:translateY(-12px) scale(1);opacity:1}100%{transform:translate(120px,-150px) rotate(24deg) scale(.7);opacity:0}}
 @keyframes deckTap{0%{transform:scale(1)}50%{transform:scale(.88) rotate(-4deg)}100%{transform:scale(1)}}
-.newCard{animation:drawIn .55s cubic-bezier(.22,1.35,.36,1);z-index:30;outline:3px solid #69f0ae}
+.newCard{animation:drawIn .55s cubic-bezier(.22,1.35,.36,1);z-index:30;outline:3px solid #00c853}
 .flyOut{animation:flyOut .38s ease-in forwards;z-index:30}
 .deck:active{animation:deckTap .3s}
-#timerWrap{flex:none;height:16px;margin:1px 70px;background:rgba(0,0,0,.45);border-radius:10px;position:relative;overflow:hidden}
+#timerWrap{flex:none;height:16px;margin:1px 70px;background:rgba(38,50,56,.35);border-radius:10px;position:relative;overflow:hidden}
 #timerBar{height:100%;width:100%;background:linear-gradient(90deg,#ffeb3b,#ffb300);transition:width 1s linear}
-#timerTxt{position:absolute;left:0;right:0;top:0;font-size:12px;font-weight:bold;color:#fff;text-shadow:0 1px 2px #000}
-#msg{font-weight:bold;color:#fff59d;height:19px;flex:none;font-size:14px}
+#timerTxt{position:absolute;left:0;right:0;top:0;font-size:12px;font-weight:bold;color:#263238}
+#msg{font-weight:bold;color:#b71c1c;height:19px;flex:none;font-size:14px}
 #hand{height:82px;flex:none;padding:1px;overflow:visible}#hand .card{width:44px;height:60px;margin-left:-9px;transition:transform .18s}#hand .card:first-child{margin-left:0}
-#hand .sel{transform:translateY(-12px);outline:3px solid #ffeb3b}#hand .mark{transform:translateY(-12px);outline:4px solid #29b6f6}
-.grp{display:inline-block;border:2px solid #4fc3f7;border-radius:12px;padding:14px 6px 3px;margin:2px;position:relative;background:rgba(0,0,0,.20);vertical-align:top}
-.grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:10px;color:#b3e5fc;font-weight:bold}
+#hand .sel{transform:translateY(-12px);outline:3px solid #ff9100}#hand .mark{transform:translateY(-12px);outline:4px solid #0288d1}
+.grp{display:inline-block;border:2px solid #0288d1;border-radius:12px;padding:14px 6px 3px;margin:2px;position:relative;background:rgba(255,255,255,.45);vertical-align:top}
+.grp:before{content:attr(data-label);position:absolute;top:1px;left:0;right:0;font-size:10px;color:#01579b;font-weight:bold}
 #btns{flex:none;padding-bottom:3px}.small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}
 </style></head><body><div id="app">
 <div id="bar">♠ POINTS <span>RUMMY</span> ♥<span id="modeTxt">POINTS RUMMY</span><button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
 <div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
+<div id="broadcast"></div>
 <div id="dealer"><div class="dealerWrap"><span class="dealerSuit ds1">♠</span><span class="dealerSuit ds2">♥</span><span class="dealerSuit ds3">♦</span><span class="dealerSuit ds4">♣</span><div class="dealerCircle"><div class="dealerMan">👳</div></div><span class="dealerFan">🂠</span><div class="dealerName">👑 Ramu Dealer</div></div><div id="dealerTxt">Sab jud jao, main patte baantunga</div></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
 <div id="timerWrap"><div id="timerBar"></div><div id="timerTxt"></div></div>
 <div id="msg"></div><div id="hand"></div>
 <div id="btns"><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" id="dropBtn" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
 </div><script>
-let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null,joinShow=true,prevHandLen=0,lastState=null,wakeLock=null;
+let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null,joinShow=true,prevHandLen=0,lastState=null,wakeLock=null,lastBroadcastAt=0;
 let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
 document.getElementById('name').value=me;
 async function keepScreenOn(){
@@ -175,13 +180,43 @@ document.addEventListener('visibilitychange',function(){
 });
 function toggleJoin(){joinShow=!joinShow;document.getElementById('join').style.display=joinShow?'block':'none';document.getElementById('dealer').style.display=joinShow?'none':'flex';}
 function unlockAudio(){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state=='suspended')audioCtx.resume();}catch(e){}}
+function unlockVoice(){
+  try{
+    if(!('speechSynthesis' in window))return;
+    let u=new SpeechSynthesisUtterance(' ');
+    u.volume=0;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function speakText(text){
+  try{
+    if(!('speechSynthesis' in window))return;
+    speechSynthesis.cancel();
+    let u=new SpeechSynthesisUtterance(text);
+    u.lang='hi-IN';
+    u.rate=0.95;
+    u.pitch=1;
+    u.volume=1;
+    let voices=speechSynthesis.getVoices();
+    let hindi=voices.find(function(v){return v.lang&&v.lang.toLowerCase().startsWith('hi');});
+    if(hindi)u.voice=hindi;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if('speechSynthesis' in window)speechSynthesis.getVoices();
 function beep(freq,delay){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=freq;g.gain.value=0.25;o.connect(g);g.connect(audioCtx.destination);let t=audioCtx.currentTime+delay;o.start(t);o.stop(t+0.18);}
 function slideSound(from,to,dur,type,vol){unlockAudio();if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;let t=audioCtx.currentTime;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur);}
 function drawSound(){slideSound(500,1200,0.16,'triangle',0.30);}
 function discardSound(){slideSound(700,180,0.18,'square',0.18);setTimeout(function(){slideSound(220,90,0.12,'sine',0.35);},40);if(navigator.vibrate)navigator.vibrate(40);}
 function myTurnAlert(){unlockAudio();beep(880,0);beep(1174,0.22);if(navigator.vibrate)navigator.vibrate([250,120,250]);}
+function broadcastAlert(text){
+  unlockAudio();
+  beep(659,0);beep(880,0.18);
+  if(navigator.vibrate)navigator.vibrate([150,80,150]);
+  setTimeout(function(){speakText(text);},450);
+}
 async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();return t;}
-async function join(){unlockAudio();keepScreenOn();me=document.getElementById('name').value.trim();localStorage.setItem('me',me);let t=await post('/join',{name:me,code:document.getElementById('code').value.trim()});if(t&&t.includes('Join ho gaya')){joinShow=false;}}
+async function join(){unlockAudio();unlockVoice();keepScreenOn();me=document.getElementById('name').value.trim();localStorage.setItem('me',me);let t=await post('/join',{name:me,code:document.getElementById('code').value.trim()});if(t&&t.includes('Join ho gaya')){joinShow=false;}}
 async function draw(f){unlockAudio();keepScreenOn();let t=await post('/draw',{name:me,from:f});if(!t)drawSound();}
 async function discard(){
   unlockAudio();keepScreenOn();
@@ -221,12 +256,20 @@ function renderHand(hand){
     html+='</span>';
   });
   hand.forEach(function(c,i){if(!used[i])html+=cardHtml(c,'cardTap('+i+')',(i==sel?'sel':'')+(mark.includes(i)?' mark':'')+(isNew&&i==hand.length-1?' newCard':''));});
-  if(gmode)html='<div style="color:#b3e5fc;font-weight:bold;font-size:13px">Group ke 3-4 card chuno ('+mark.length+'/4), phir GROUP PAKKA dabao</div>'+html;
+  if(gmode)html='<div style="color:#01579b;font-weight:bold;font-size:13px">Group ke 3-4 card chuno ('+mark.length+'/4), phir GROUP PAKKA dabao</div>'+html;
   return html;
 }
 async function load(){if(!me)return;let d=await (await fetch('/state?name='+encodeURIComponent(me))).json();
 lastState=d;
 if(d.started)keepScreenOn();else letScreenSleep();
+if(d.broadcastAt&&d.broadcastAt!=lastBroadcastAt){
+  lastBroadcastAt=d.broadcastAt;
+  let b=document.getElementById('broadcast');
+  b.innerHTML='<small>👑 ADMIN KA MESSAGE</small>🔊 '+d.broadcastText;
+  b.style.display='block';
+  broadcastAlert(d.broadcastText);
+  setTimeout(function(){b.style.display='none';},9000);
+}
 let pos=[[50,2],[92,22],[92,80],[50,99],[8,80],[8,22]];
 let joined=d.players.some(function(p){return p.name==me;});
 if(joined&&joinShow&&document.activeElement.tagName!='INPUT'){joinShow=false;}
@@ -250,23 +293,41 @@ document.getElementById('msg').innerText=d.msg;
 document.getElementById('hand').innerHTML=renderHand(d.hand);}
 setInterval(load,1000);load();
 </script></body></html>`));
-app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" placeholder="Admin PIN" inputmode="numeric"><button onclick="load()">KHOLO</button><div id="box"></div><script>
+app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}#bmsg{width:88%;max-width:420px}.live{background:linear-gradient(#ffffff,#bbdefb);color:#263238;border-radius:16px;padding:10px;margin:10px 0;border:3px solid #ffd54a}.live h3{margin:4px}.chip{display:inline-block;background:#fff;border:1px solid #90a4ae;border-radius:6px;padding:3px 6px;margin:2px;font-weight:bold;font-size:15px}.chip.red{color:#d32f2f}.livePlayer{background:rgba(255,255,255,.65);border-radius:12px;padding:7px;margin:7px 0}.livePlayer.turnNow{outline:3px solid #ff9100;background:#fff3c4}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" type="password" placeholder="Admin PIN" inputmode="numeric" autocomplete="off"><button onclick="load()">KHOLO</button><div id="box"></div><script>
 async function post(u,b){b.pin=document.getElementById('pin').value;let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});alert(await r.text());load();}
 function newCode(){post('/newcode',{});}function start(){post('/start',{});}function resetAll(){if(confirm('Sab saaf kar du? Points bhi ud jayenge'))post('/reset',{});}function kick(n){if(confirm(n+' ko nikalu? Uske points bhi jayenge'))post('/kick',{name:n});}
 function setMode(m,limit){post('/setmode',{mode:m,poolLimit:limit});}
 function adjust(name,i,sign){let amt=parseInt(document.getElementById('amt'+i).value)||0;if(!amt){alert('Rakam likho');return;}post('/adjust',{name:name,delta:sign*amt});}
+function broadcast(){let t=document.getElementById('bmsg').value.trim();if(!t){alert('Message likho');return;}post('/broadcast',{text:t});}
+function chip(c){
+  if(!c)return '<span class="chip">-</span>';
+  if(c=='JOKER')return '<span class="chip red">★ Joker</span>';
+  let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s];
+  return '<span class="chip'+((s=='H'||s=='D')?' red':'')+'">'+r+sym+'</span>';
+}
 async function load(){
   let pin=document.getElementById('pin').value;if(!pin)return;
-  if(document.activeElement&&document.activeElement.className=='amt')return;
+  let ae=document.activeElement;
+  if(ae&&(ae.className=='amt'||ae.id=='bmsg'))return;
   let d=await (await fetch('/adminstate?pin='+pin)).json();
   if(d.error){document.getElementById('box').innerHTML='<p>PIN galat hai</p>';return;}
   let cur=d.mode=='pool'?(d.poolLimit+' POOL RUMMY'):'POINTS RUMMY';
-  document.getElementById('box').innerHTML='<p>Invite Code doston ko bhejo:</p><div id="code">'+d.code+'</div><button onclick="newCode()">🔄 NAYA CODE</button><h3>Game Type: '+cur+'</h3><button class="'+(d.mode=='pool'&&d.poolLimit==101?'on':'')+'" onclick="setMode(\\'pool\\',101)">101 POOL</button><button class="'+(d.mode=='pool'&&d.poolLimit==201?'on':'')+'" onclick="setMode(\\'pool\\',201)">201 POOL</button><button class="'+(d.mode=='points'?'on':'')+'" onclick="setMode(\\'points\\',101)">POINTS</button><br><button onclick="start()">▶ ROUND START</button><button onclick="resetAll()">🗑 SAB SAAF</button><h3>Khiladi aur Points ('+d.players.length+'/6)</h3>'+d.players.map(function(p,i){let score=d.mode=='pool'?('Score <b>'+p.poolScore+'/'+d.poolLimit+'</b>'+(p.elim?' BAHAR':'')):('🪙 <b>'+p.points+'</b> points');return '<div class="pl">'+p.name+' • '+score+'<br><input class="amt" id="amt'+i+'" value="100" inputmode="numeric"><button class="pm plus" onclick="adjust(\\''+p.name+'\\','+i+',1)">+</button><button class="pm minus" onclick="adjust(\\''+p.name+'\\','+i+',-1)">−</button><button onclick="kick(\\''+p.name+'\\')">Nikalo</button></div>';}).join('');
+  let turnName=d.players[d.turn]?d.players[d.turn].name:'-';
+  let live='<div class="live"><h3><span class="dot"></span> LIVE GAME</h3>'
+    +'<div>'+(d.started?('<b>'+turnName+'</b> ki baari • ⏱ '+d.timeLeft+' second'):'Round chalu nahi hai')+'</div>'
+    +'<div>Wild Joker '+chip(d.wild)+' Discard '+chip(d.top)+' Deck me <b>'+d.deck+'</b> patte</div>'
+    +'<div>'+d.msg+'</div>'
+    +d.players.map(function(p,i){
+      return '<div class="livePlayer'+(d.started&&i==d.turn?' turnNow':'')+'"><b>'+p.name+'</b>'+(d.started&&i==d.turn?' 👈 baari':'')+(p.elim?' 💀 BAHAR':(p.drop?' DROP':''))+'<br>'+(p.hand.length?p.hand.map(chip).join(''):'Koi patta nahi')+'</div>';
+    }).join('')
+    +'</div>';
+  document.getElementById('box').innerHTML='<p>Invite Code doston ko bhejo:</p><div id="code">'+d.code+'</div><button onclick="newCode()">🔄 NAYA CODE</button>'+live+'<h3>📢 Sabko Message Bhejo, Awaaz Me Sunega</h3><input id="bmsg" placeholder="Jo bolna hai wo likho"><br><button onclick="broadcast()">🔊 SABKO SUNAO</button><h3>Game Type: '+cur+'</h3><button class="'+(d.mode=='pool'&&d.poolLimit==101?'on':'')+'" onclick="setMode(\\'pool\\',101)">101 POOL</button><button class="'+(d.mode=='pool'&&d.poolLimit==201?'on':'')+'" onclick="setMode(\\'pool\\',201)">201 POOL</button><button class="'+(d.mode=='points'?'on':'')+'" onclick="setMode(\\'points\\',101)">POINTS</button><br><button onclick="start()">▶ ROUND START</button><button onclick="resetAll()">🗑 SAB SAAF</button><h3>Khiladi aur Points ('+d.players.length+'/6)</h3>'+d.players.map(function(p,i){let score=d.mode=='pool'?('Score <b>'+p.poolScore+'/'+d.poolLimit+'</b>'+(p.elim?' BAHAR':'')):('🪙 <b>'+p.points+'</b> points');return '<div class="pl">'+p.name+' • '+score+'<br><input class="amt" id="amt'+i+'" value="100" inputmode="numeric"><button class="pm plus" onclick="adjust(\\''+p.name+'\\','+i+',1)">+</button><button class="pm minus" onclick="adjust(\\''+p.name+'\\','+i+',-1)">−</button><button onclick="kick(\\''+p.name+'\\')">Nikalo</button></div>';}).join('');
 }
-setInterval(load,3000);
+setInterval(load,2000);
 </script></body></html>`));
-app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim})),hand:p?p.hand:[],turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,started:started,mode:mode,poolLimit:poolLimit,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0});});
-app.get('/adminstate',(req,res)=>{if(req.query.pin!=PIN)return res.json({error:1});res.json({code:inviteCode,mode:mode,poolLimit:poolLimit,players:players.map(x=>({name:x.name,points:x.points,poolScore:x.poolScore||0,elim:!!x.elim}))});});
+app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim})),hand:p?p.hand:[],turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,started:started,mode:mode,poolLimit:poolLimit,broadcastText:broadcastText,broadcastAt:broadcastAt,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0});});
+app.get('/adminstate',(req,res)=>{if(req.query.pin!=PIN)return res.json({error:1});res.json({code:inviteCode,mode:mode,poolLimit:poolLimit,started:started,turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0,players:players.map(x=>({name:x.name,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim,hand:x.hand}))});});
+app.post('/broadcast',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');let t=(req.body.text||'').trim().slice(0,140);if(!t)return res.send('Message likho');broadcastText=t;broadcastAt=Date.now();msg='Admin: '+t;res.send('Message sabko suna diya');});
 app.post('/adjust',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');let p=players.find(x=>x.name==req.body.name);if(!p)return res.send('Khiladi nahi mila');let d=parseInt(req.body.delta)||0;if(mode=='pool'){p.poolScore=Math.max(0,(p.poolScore||0)+d);p.elim=p.poolScore>=poolLimit;if(!p.elim&&!started)p.drop=false;if(p.elim){p.drop=true;p.hand=[];}msg='Admin ne '+p.name+' ka score '+(d>0?'+':'')+d+' kiya, ab '+p.poolScore+'/'+poolLimit;return res.send(msg);}p.points+=d;msg='Admin ne '+p.name+' ke points '+(d>0?'+':'')+d+' kiye, ab '+p.points;res.send(msg);});
 app.post('/setmode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');mode=req.body.mode=='pool'?'pool':'points';poolLimit=req.body.poolLimit==201?201:101;started=false;msg=(mode=='pool'?poolLimit+' Pool Rummy':'Points Rummy')+' lag gaya, Admin Start karega';res.send(msg);});
 app.post('/newcode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');inviteCode=''+Math.floor(1000+Math.random()*9000);res.send('Naya code: '+inviteCode);});
