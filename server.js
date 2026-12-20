@@ -277,7 +277,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 @keyframes broadcastIn{0%{transform:translate(-50%,-30px) scale(.8);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
 #broadcast{display:none;position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:50;background:linear-gradient(#fff,#fff3c4);color:#4d0d0d;font-size:19px;font-weight:bold;padding:12px 22px;border-radius:20px;border:3px solid #ffb300;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:82%;animation:broadcastIn .35s}
 #broadcast small{display:block;font-size:11px;color:#8d6e00}
-#dealer{display:none;align-items:center;gap:10px;position:absolute;left:8px;top:28px;z-index:20;pointer-events:none}
+#dealer{display:none;align-items:center;gap:8px;position:absolute;left:6px;top:24px;z-index:20;pointer-events:none;transform:scale(.72);transform-origin:top left}
 @keyframes bob{0%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}100%{transform:translateY(0) rotate(-2deg)}}
 @keyframes glowPulse{0%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}50%{box-shadow:0 0 34px #ffeb3b,0 0 0 6px #ffd54a}100%{box-shadow:0 0 12px #ffd54a,0 0 0 4px #b8860b}}
 @keyframes fanWave{0%{transform:rotate(-24deg)}50%{transform:rotate(20deg)}100%{transform:rotate(-24deg)}}
@@ -291,7 +291,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .dealerSuit{position:absolute;font-size:18px;font-weight:bold;animation:floatSuit 1.6s infinite;text-shadow:0 0 8px #ffd54a}
 .ds1{left:0;top:2px;color:#37474f}.ds2{right:2px;top:0;color:#d32f2f;animation-delay:.35s}.ds3{left:4px;bottom:16px;color:#d32f2f;animation-delay:.7s}.ds4{right:8px;bottom:34px;color:#37474f;animation-delay:1.05s}
 .dealerName{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:bold;color:#442c00;padding:2px 10px;border-radius:12px;background:linear-gradient(110deg,#b8860b,#fff59d,#ffb300,#fff59d,#b8860b);background-size:200% auto;animation:shine 2s linear infinite;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-#dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:18px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:215px}
+#dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:15px;padding:7px 12px;border-radius:18px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:190px}
 #dealerTxt:before{content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);border:8px solid transparent;border-right-color:#ffd54a;border-left:0}
 #dealLayer{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;overflow:hidden}
 .flyCard{position:absolute;width:34px;height:48px;border-radius:6px;background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 5px,#7f0000 5px,#7f0000 10px);border:3px solid #fff;box-shadow:0 5px 12px rgba(0,0,0,.45);transform:translate(-50%,-50%)}
@@ -301,7 +301,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 @keyframes chamak{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
 .myturn .av{background:linear-gradient(#ff9800,#e65100);border-color:#fff;box-shadow:0 0 0 6px #ffeb3b,0 0 35px #ff9800;animation:chamak .6s infinite}
 .myturn .nm{background:#e65100;color:#fff;font-weight:bold}
-#center{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px;color:#263238;font-weight:bold}
+#center{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end;z-index:30}.slot{font-size:10px;color:#263238;font-weight:bold}
 .card{background:linear-gradient(#fff,#eceff1);color:#111;width:46px;height:62px;border-radius:8px;display:inline-block;margin:2px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.35);vertical-align:top;border:1px solid #b0bec5;cursor:pointer}
 .card b{position:absolute;left:5px;top:3px;font-size:15px;pointer-events:none}.card i{position:absolute;left:0;right:0;top:21px;font-size:26px;font-style:normal;pointer-events:none}.red{color:#d32f2f}
 .deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
@@ -531,15 +531,18 @@ async function autoGroup(){
   if(!d.groups.length)alert('Is haath me abhi koi group ban hi nahi sakta');
   load();
 }
+function exitGroupMode(){gmode=false;mark=[];document.getElementById('gbtn').innerText='GROUP';}
 async function discard(){
   unlockAudio();keepScreenOn();
+  if(sel<0&&mark.length)sel=mark[mark.length-1];
+  exitGroupMode();
   if(sel<0){alert('Pehle phenkne wala card chuno');return;}
-  let el=document.querySelector('#hand .sel');
+  let el=document.querySelector('#hand .sel')||document.querySelector('#hand .mark');
   if(el){el.classList.add('flyOut');discardSound();await new Promise(function(r){setTimeout(r,150);});}
   let t=await post('/discard',{name:me,i:sel});
   sel=-1;
 }
-function declare(){if(sel<0){alert('Phenkne wala card chuno');return;}if(confirm('Pakka Declare? Galat hua to 80 katega')){post('/declare',{name:me,i:sel});sel=-1;}}
+function declare(){if(sel<0&&mark.length)sel=mark[mark.length-1];exitGroupMode();if(sel<0){alert('Phenkne wala card chuno');return;}if(confirm('Pakka Declare? Galat hua to 80 katega')){post('/declare',{name:me,i:sel});sel=-1;}}
 function drop(){
   let mine=lastState&&lastState.players.find(function(p){return p.name==me;});
   if(!mine){alert('Tu '+me+' naam se join hi nahi hai. Upar ✏️ dabake sahi naam se JOIN kar');return;}
@@ -547,10 +550,10 @@ function drop(){
   if(confirm(me+' ka Drop karna hai?'))post('/drop',{name:me});
 }
 function sortCards(){post('/sort',{name:me});sel=-1;}
-function groupMode(){gmode=!gmode;mark=[];document.getElementById('gbtn').innerText=gmode?'GROUP BAND':'GROUP';load();}
-function makeGroup(){if(mark.length<3||mark.length>4){alert('3 ya 4 card chuno, abhi '+mark.length+' chune hain');return;}let codes=mark.map(function(i){return lastHand[i];});groups=groups.filter(function(g){return !g.some(function(c){return codes.includes(c);});});groups.push(codes);localStorage.setItem('groups',JSON.stringify(groups));mark=[];gmode=false;document.getElementById('gbtn').innerText='GROUP';load();}
-function clearGroups(){groups=[];mark=[];localStorage.setItem('groups','[]');load();}
-function cardTap(i){unlockAudio();keepScreenOn();if(gmode){let k=mark.indexOf(i);if(k>=0)mark.splice(k,1);else if(mark.length<4)mark.push(i);else alert('Zyada se zyada 4 card');}else sel=i;document.getElementById('hand').innerHTML=renderHand(lastHand);}
+function groupMode(){gmode=!gmode;mark=[];document.getElementById('gbtn').innerText=gmode?'GROUP BAND':'GROUP';document.getElementById('hand').innerHTML=renderHand(lastHand);}
+function makeGroup(){if(mark.length<3||mark.length>4){alert('3 ya 4 card chuno, abhi '+mark.length+' chune hain');return;}let codes=mark.map(function(i){return lastHand[i];});groups=groups.filter(function(g){return !g.some(function(c){return codes.includes(c);});});groups.push(codes);localStorage.setItem('groups',JSON.stringify(groups));exitGroupMode();document.getElementById('hand').innerHTML=renderHand(lastHand);}
+function clearGroups(){groups=[];exitGroupMode();localStorage.setItem('groups','[]');document.getElementById('hand').innerHTML=renderHand(lastHand);}
+function cardTap(i){unlockAudio();keepScreenOn();sel=i;if(gmode){let k=mark.indexOf(i);if(k>=0)mark.splice(k,1);else if(mark.length<4)mark.push(i);else alert('Zyada se zyada 4 card');}document.getElementById('hand').innerHTML=renderHand(lastHand);}
 function cardHtml(c,click,extra){if(!c)return '<span class="card"></span>';if(c=='JOKER')return '<span class="card red '+(extra||'')+'" onclick="'+click+'"><b>J</b><i>★</i></span>';let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s],cls=(s=='H'||s=='D')?'card red':'card';return '<span class="'+cls+' '+(extra||'')+'" onclick="'+click+'"><b>'+r+'</b><i>'+sym+'</i></span>';}
 function renderHand(hand){
   let isNew=hand.length>prevHandLen&&prevHandLen>=13;
