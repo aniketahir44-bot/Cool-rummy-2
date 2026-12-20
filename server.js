@@ -1,4 +1,5 @@
 const express=require('express');
+const zlib=require('zlib');
 const app=express();
 app.use(express.json());
 let players=[],deck=[],pile=[],turn=0,wild=null,started=false,drawn=false,msg='Invite code daal ke Join karo';
@@ -8,6 +9,43 @@ let broadcastText='',broadcastAt=0;
 let history=[],roundNo=0,autoPlay=false,finalWinner='',nextTimer=null;
 const PIN='4752',TURN_TIME=30;
 const S=['S','H','D','C'],R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function crc32(buf){let table=crc32.t;if(!table){table=crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;table[n]=c>>>0;}}let crc=0xFFFFFFFF;for(let i=0;i<buf.length;i++)crc=table[(crc^buf[i])&255]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0;}
+function pngChunk(type,data){let len=Buffer.alloc(4);len.writeUInt32BE(data.length);let td=Buffer.concat([Buffer.from(type),data]);let crc=Buffer.alloc(4);crc.writeUInt32BE(crc32(td));return Buffer.concat([len,td,crc]);}
+function makeIcon(size){
+  let raw=Buffer.alloc(size*(size*3+1));
+  for(let y=0;y<size;y++){
+    let row=y*(size*3+1);
+    raw[row]=0;
+    for(let x=0;x<size;x++){
+      let u=x/size,v=y/size;
+      let r=13,g=92,b=46;
+      let glow=1-Math.min(1,Math.hypot(u-.5,v-.45)*1.4);
+      r+=glow*35;g+=glow*70;b+=glow*35;
+      let border=Math.min(u,v,1-u,1-v);
+      if(border<0.035){r=255;g=193;b=7;}
+      else if(border<0.055){r=122;g=31;b=31;}
+      let inCard=function(cx,cy,w,h){return Math.abs(u-cx)<w&&Math.abs(v-cy)<h;};
+      if(inCard(.40,.50,.155,.235)){r=207;g=216;b=220;}
+      if(inCard(.60,.50,.155,.235)){r=255;g=255;b=255;}
+      if(inCard(.60,.50,.155,.235)&&Math.min(.155-Math.abs(u-.60),.235-Math.abs(v-.50))<0.012){r=176;g=190;b=197;}
+      let diamond=Math.abs(u-.60)/.085+Math.abs(v-.50)/.125;
+      if(diamond<1){r=211;g=47;b=47;}
+      let corner=Math.hypot(u-.50,v-.30);
+      if(corner<0.045){r=255;g=213;b=74;}
+      let o=row+1+x*3;
+      raw[o]=Math.min(255,r);raw[o+1]=Math.min(255,g);raw[o+2]=Math.min(255,b);
+    }
+  }
+  let ihdr=Buffer.alloc(13);
+  ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);
+  ihdr[8]=8;ihdr[9]=2;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ihdr),pngChunk('IDAT',zlib.deflateSync(raw)),pngChunk('IEND',Buffer.alloc(0))]);
+}
+let icon192=makeIcon(192),icon512=makeIcon(512);
+app.get('/icon-192.png',(req,res)=>{res.type('png').send(icon192);});
+app.get('/icon-512.png',(req,res)=>{res.type('png').send(icon512);});
+app.get('/manifest.json',(req,res)=>res.json({name:'Cool Rummy',short_name:'Cool Rummy',description:'Doston ke saath Points aur Pool Rummy khelo',start_url:'/',scope:'/',display:'standalone',orientation:'landscape',background_color:'#0d5c2e',theme_color:'#4d0d0d',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}));
+app.get('/sw.js',(req,res)=>{res.type('js').send("self.addEventListener('install',function(e){self.skipWaiting();});self.addEventListener('activate',function(e){e.waitUntil(clients.claim());});self.addEventListener('fetch',function(e){e.respondWith(fetch(e.request).catch(function(){return caches.match(e.request);}));});");});
 function makeDeck(){let d=[];for(let k=0;k<2;k++)for(let s of S)for(let r of R)d.push(r+s);d.push('JOKER','JOKER');for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function val(c){if(c=='JOKER')return 0;let r=c.slice(0,-1);if(wild&&r==wild.slice(0,-1))return 0;if(['A','K','Q','J','10'].includes(r))return 10;return parseInt(r);}
 function pts(p){return leftPoints(p.hand);}
@@ -212,7 +250,7 @@ function bestGrouping(hand){
   let discardIndex=leftover.length?ordered.length-leftover.length:-1;
   return {hand:ordered,groups:groupCodes,discardIndex:discardIndex,leftPoints:leftPoints(hand)};
 }
-app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Points Rummy</title><style>
+app.get('/',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Cool Rummy</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#4d0d0d"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cool Rummy"><style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#fff3e0;color:#263238;text-align:center}
@@ -221,6 +259,7 @@ html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#
 #bar{background:linear-gradient(#7a1f1f,#4d0d0d);color:#fff;padding:2px;font-size:15px;font-weight:bold;flex:none;position:relative}#bar span{color:#ffd54a}
 #modeTxt{background:#ffd54a;color:#4d0d0d;border-radius:12px;padding:1px 10px;margin-left:8px;font-size:13px}
 #nameBtn{position:absolute;right:6px;top:1px;padding:2px 8px;font-size:12px}
+#installBtn{display:none;position:absolute;left:6px;top:1px;padding:2px 10px;font-size:12px;background:linear-gradient(#a5d6a7,#2e7d32);color:#fff;box-shadow:0 2px 0 #1b5e20}
 input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
 #join{padding:2px;background:rgba(255,255,255,.45);flex:none}
 #join input{background:#fff;text-align:center;font-weight:bold;font-size:15px}
@@ -286,7 +325,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 #btns button{padding:6px 7px;margin:1px;font-size:12px}
 .small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}.green{background:linear-gradient(#a5d6a7,#2e7d32);color:#fff;box-shadow:0 3px 0 #1b5e20}
 </style></head><body><div id="app">
-<div id="bar">♠ POINTS <span>RUMMY</span> ♥<span id="modeTxt">POINTS RUMMY</span><button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
+<div id="bar"><button id="installBtn" onclick="installApp()">📲 APP INSTALL KARO</button>♠ COOL <span>RUMMY</span> ♥<span id="modeTxt">POINTS RUMMY</span><button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
 <div id="join"><input id="name" placeholder="Apna naam" readonly onclick="openKb('name')"><input id="code" placeholder="Invite Code" readonly onclick="openKb('code')"><button id="joinBtn" onclick="join()">JOIN</button><span id="joinStatus"></span></div>
 <div id="broadcast"></div><div id="dealLayer"></div>
 <div id="dealer"><div class="dealerWrap"><span class="dealerSuit ds1">♠</span><span class="dealerSuit ds2">♥</span><span class="dealerSuit ds3">♦</span><span class="dealerSuit ds4">♣</span><div class="dealerCircle"><div class="dealerMan">👳</div></div><span class="dealerFan">🂠</span><div class="dealerName">👑 Ramu Dealer</div></div><div id="dealerTxt">Sab jud jao, main patte baantunga</div></div>
@@ -298,6 +337,27 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 </div><script>
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 document.addEventListener('selectstart',function(e){e.preventDefault();});
+let installEvent=null;
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  installEvent=e;
+  document.getElementById('installBtn').style.display='block';
+});
+window.addEventListener('appinstalled',function(){
+  document.getElementById('installBtn').style.display='none';
+  alert('Cool Rummy app ban gayi! Home screen pe icon dekho');
+});
+async function installApp(){
+  if(installEvent){
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent=null;
+    document.getElementById('installBtn').style.display='none';
+  }else{
+    alert('Chrome ke upar right me 3 bindu dabao, phir Install app ya Add to Home screen dabao');
+  }
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){});
 let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null,joinShow=true,prevHandLen=0,lastState=null,wakeLock=null,lastBroadcastAt=0;
 let lastDealAt=null,dealing=false,dealtToMe=0,kbTarget='name';
 let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
@@ -548,7 +608,7 @@ document.getElementById('pointsLeft').innerHTML=(!dealing&&d.hand.length)?('Bach
 if(!dealing)document.getElementById('hand').innerHTML=renderHand(d.hand);}
 setInterval(load,1000);load();
 </script></body></html>`));
-app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}#bmsg{width:88%;max-width:420px}.live{background:linear-gradient(#ffffff,#bbdefb);color:#263238;border-radius:16px;padding:10px;margin:10px 0;border:3px solid #ffd54a}.live h3{margin:4px}.chip{display:inline-block;background:#fff;border:1px solid #90a4ae;border-radius:6px;padding:3px 6px;margin:2px;font-weight:bold;font-size:15px}.chip.red{color:#d32f2f}.livePlayer{background:rgba(255,255,255,.65);border-radius:12px;padding:7px;margin:7px 0}.livePlayer.turnNow{outline:3px solid #ff9100;background:#fff3c4}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}.report{background:#fff;color:#263238;border-radius:16px;padding:12px;margin:12px 0;border:3px solid #69f0ae;text-align:left}.report h3{text-align:center;margin:4px}.roundBox{background:#e3f2fd;border-radius:12px;padding:9px;margin:8px 0}.roundBox b{color:#0d47a1}.finalBox{background:linear-gradient(#fff9c4,#ffd54a);border-radius:12px;padding:12px;text-align:center;font-size:20px;font-weight:bold;color:#4d0d0d}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" type="password" placeholder="Admin PIN" inputmode="numeric" autocomplete="off"><button onclick="load()">KHOLO</button><div id="box"></div><script>
+app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cool Rummy Admin</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#102a43"><link rel="icon" href="/icon-192.png"><style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}#bmsg{width:88%;max-width:420px}.live{background:linear-gradient(#ffffff,#bbdefb);color:#263238;border-radius:16px;padding:10px;margin:10px 0;border:3px solid #ffd54a}.live h3{margin:4px}.chip{display:inline-block;background:#fff;border:1px solid #90a4ae;border-radius:6px;padding:3px 6px;margin:2px;font-weight:bold;font-size:15px}.chip.red{color:#d32f2f}.livePlayer{background:rgba(255,255,255,.65);border-radius:12px;padding:7px;margin:7px 0}.livePlayer.turnNow{outline:3px solid #ff9100;background:#fff3c4}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}.report{background:#fff;color:#263238;border-radius:16px;padding:12px;margin:12px 0;border:3px solid #69f0ae;text-align:left}.report h3{text-align:center;margin:4px}.roundBox{background:#e3f2fd;border-radius:12px;padding:9px;margin:8px 0}.roundBox b{color:#0d47a1}.finalBox{background:linear-gradient(#fff9c4,#ffd54a);border-radius:12px;padding:12px;text-align:center;font-size:20px;font-weight:bold;color:#4d0d0d}</style></head><body><h2>👑 Cool Rummy Admin</h2><input id="pin" type="password" placeholder="Admin PIN" inputmode="numeric" autocomplete="off"><button onclick="load()">KHOLO</button><div id="box"></div><script>
 document.addEventListener('contextmenu',function(e){if(e.target.tagName!='INPUT')e.preventDefault();});
 async function post(u,b){b.pin=document.getElementById('pin').value;let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});alert(await r.text());load();}
 function newCode(){post('/newcode',{});}function start(){post('/start',{});}function resetAll(){if(confirm('Sab saaf kar du? Points bhi ud jayenge'))post('/reset',{});}function kick(n){if(confirm(n+' ko nikalu? Uske points bhi jayenge'))post('/kick',{name:n});}
@@ -616,7 +676,7 @@ app.post('/declare',(req,res)=>{
   pile.push(finish);
   if(!validHand(p.hand)){
     addScore(p,80);
-    let d={};d[p.name]=mode=='pool'?80:-80;
+     let d={};d[p.name]=mode=='pool'?80:-80;
     msg=p.name+' ka GALAT Declare! '+(mode=='pool'?'+80':'-80');
     recordAndNext('Koi nahi',d,p.name+' ka galat Declare');
     return res.send(msg);
@@ -661,4 +721,4 @@ app.post('/drop',(req,res)=>{
   }
   res.send(msg);
 });
-app.listen(process.env.PORT||3000,function(){console.log('Live')});
+app.listen(process.env.PORT||3000,function(){console.log('Cool Rummy Live')});
