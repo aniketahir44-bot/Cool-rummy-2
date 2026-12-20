@@ -189,6 +189,16 @@ html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#
 #nameBtn{position:absolute;right:6px;top:1px;padding:2px 8px;font-size:12px}
 input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
 #join{padding:2px;background:rgba(255,255,255,.45);flex:none}
+#join input{background:#fff;text-align:center;font-weight:bold;font-size:15px}
+#kb{display:none;position:absolute;left:0;right:0;bottom:0;z-index:80;background:rgba(38,50,56,.96);padding:6px 8px 10px;border-top:4px solid #ffd54a}
+#kbTitle{color:#ffd54a;font-weight:bold;font-size:15px;margin-bottom:4px}
+#kbVal{background:#fff;border-radius:12px;font-size:22px;font-weight:bold;padding:4px;margin:0 auto 6px;max-width:340px;min-height:36px;color:#263238}
+.kbRow{display:flex;justify-content:center;gap:4px;margin:3px 0}
+.kbKey{flex:1;max-width:64px;padding:10px 0;font-size:17px;border-radius:10px;background:linear-gradient(#fff,#cfd8dc);color:#263238;box-shadow:0 3px 0 #607d8b;margin:0}
+.kbKey:active{transform:translateY(2px)}
+.kbWide{max-width:150px}
+.kbDone{background:linear-gradient(#a5d6a7,#2e7d32);color:#fff;box-shadow:0 3px 0 #1b5e20}
+.kbDel{background:linear-gradient(#ffab91,#d84315);color:#fff;box-shadow:0 3px 0 #bf360c}
 @keyframes broadcastIn{0%{transform:translate(-50%,-30px) scale(.8);opacity:0}100%{transform:translate(-50%,0) scale(1);opacity:1}}
 #broadcast{display:none;position:absolute;left:50%;top:92px;transform:translateX(-50%);z-index:50;background:linear-gradient(#fff,#fff3c4);color:#4d0d0d;font-size:19px;font-weight:bold;padding:12px 22px;border-radius:20px;border:3px solid #ffb300;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:82%;animation:broadcastIn .35s}
 #broadcast small{display:block;font-size:11px;color:#8d6e00}
@@ -242,20 +252,56 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}.green{background:linear-gradient(#a5d6a7,#2e7d32);color:#fff;box-shadow:0 3px 0 #1b5e20}
 </style></head><body><div id="app">
 <div id="bar">♠ POINTS <span>RUMMY</span> ♥<span id="modeTxt">POINTS RUMMY</span><button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
-<div id="join"><input id="name" placeholder="Apna naam"><input id="code" placeholder="Invite Code" inputmode="numeric"><button onclick="join()">JOIN</button></div>
+<div id="join"><input id="name" placeholder="Apna naam" readonly onclick="openKb('name')"><input id="code" placeholder="Invite Code" readonly onclick="openKb('code')"><button onclick="join()">JOIN</button></div>
 <div id="broadcast"></div><div id="dealLayer"></div>
 <div id="dealer"><div class="dealerWrap"><span class="dealerSuit ds1">♠</span><span class="dealerSuit ds2">♥</span><span class="dealerSuit ds3">♦</span><span class="dealerSuit ds4">♣</span><div class="dealerCircle"><div class="dealerMan">👳</div></div><span class="dealerFan">🂠</span><div class="dealerName">👑 Ramu Dealer</div></div><div id="dealerTxt">Sab jud jao, main patte baantunga</div></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
 <div id="timerWrap"><div id="timerBar"></div><div id="timerTxt"></div></div>
 <div id="infoLine"><span id="msg"></span><span id="pointsLeft"></span></div><div id="hand"></div>
 <div id="btns"><button class="green" onclick="autoGroup()">✨ AUTO GROUP</button><button class="small" onclick="sortCards()">SORT</button><button class="blue" id="gbtn" onclick="groupMode()">GROUP</button><button class="blue" onclick="makeGroup()">GROUP PAKKA</button><button class="small" onclick="clearGroups()">GROUP TODO</button><button class="small" id="dropBtn" onclick="drop()">DROP</button><button onclick="discard()">DISCARD</button><button onclick="declare()">DECLARE</button></div>
+<div id="kb"><div id="kbTitle">Naam likho</div><div id="kbVal"></div><div id="kbKeys"></div></div>
 </div><script>
-document.addEventListener('contextmenu',function(e){if(e.target.tagName!='INPUT')e.preventDefault();});
-document.addEventListener('selectstart',function(e){if(e.target.tagName!='INPUT')e.preventDefault();});
+document.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.addEventListener('selectstart',function(e){e.preventDefault();});
 let me=localStorage.getItem('me')||'',sel=-1,mark=[],gmode=false,lastHand=[],wasMyTurn=false,audioCtx=null,joinShow=true,prevHandLen=0,lastState=null,wakeLock=null,lastBroadcastAt=0;
-let lastDealAt=null,dealing=false,dealtToMe=0;
+let lastDealAt=null,dealing=false,dealtToMe=0,kbTarget='name';
 let groups=[];try{groups=JSON.parse(localStorage.getItem('groups')||'[]');}catch(e){groups=[];}
 document.getElementById('name').value=me;
+function openKb(target){
+  kbTarget=target;
+  unlockAudio();
+  document.getElementById('kbTitle').innerText=target=='name'?'Apna naam likho':'Invite Code likho';
+  let rows=target=='name'?['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']:['123','456','789','0'];
+  let html=rows.map(function(row){
+    return '<div class="kbRow">'+row.split('').map(function(ch){
+      return '<button class="kbKey" onclick="kbPress(\\''+ch+'\\')">'+ch+'</button>';
+    }).join('')+'</div>';
+  }).join('');
+  html+='<div class="kbRow"><button class="kbKey kbWide kbDel" onclick="kbBack()">⌫ MITAO</button>'+(target=='name'?'<button class="kbKey kbWide" onclick="kbPress(\\' \\')">SPACE</button>':'')+'<button class="kbKey kbWide kbDone" onclick="closeKb()">✔ HO GAYA</button></div>';
+  document.getElementById('kbKeys').innerHTML=html;
+  kbShow();
+  document.getElementById('kb').style.display='block';
+}
+function kbShow(){
+  let v=document.getElementById(kbTarget).value;
+  document.getElementById('kbVal').innerText=v||'...';
+}
+function kbPress(ch){
+  let el=document.getElementById(kbTarget);
+  let max=kbTarget=='name'?14:6;
+  if(el.value.length<max)el.value+=ch;
+  beep(700,0);
+  kbShow();
+}
+function kbBack(){
+  let el=document.getElementById(kbTarget);
+  el.value=el.value.slice(0,-1);
+  kbShow();
+}
+function closeKb(){
+  document.getElementById('kb').style.display='none';
+  if(kbTarget=='name'&&!document.getElementById('code').value)openKb('code');
+}
 async function keepScreenOn(){
   try{
     if(!('wakeLock' in navigator))return;
@@ -353,23 +399,6 @@ async function startDeal(d){
   dealing=false;
   load();
 }
-async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();return t;}
-async function join(){unlockAudio();unlockVoice();keepScreenOn();me=document.getElementById('name').value.trim();localStorage.setItem('me',me);let t=await post('/join',{name:me,code:document.getElementById('code').value.trim()});if(t&&t.includes('Join ho gaya')){joinShow=false;}}
-async function draw(f){unlockAudio();keepScreenOn();let t=await post('/draw',{name:me,from:f});if(!t)drawSound();}
-async function autoGroup(){
-  unlockAudio();keepScreenOn();
-  let r=await fetch('/autogroup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:me})});
-  let d=await r.json();
-  if(d.error){alert(d.error);return;}
-  groups=d.groups;
-  localStorage.setItem('groups',JSON.stringify(groups));
-  mark=[];gmode=false;
-  document.getElementById('gbtn').innerText='GROUP';
-  sel=d.discardIndex;
-  beep(880,0);beep(1174,0.15);
-  if(!d.groups.length)alert('Is haath me abhi koi group ban hi nahi sakta');
-  load();
-}
 async function discard(){
   unlockAudio();keepScreenOn();
   if(sel<0){alert('Pehle phenkne wala card chuno');return;}
@@ -395,7 +424,7 @@ function renderHand(hand){
   let isNew=hand.length>prevHandLen&&prevHandLen>=13;
   prevHandLen=hand.length;
   lastHand=hand;
-  let count={};hand.forEach(function(c){count[c]=(count[c]||0)+1;});
+   let count={};hand.forEach(function(c){count[c]=(count[c]||0)+1;});
   groups=groups.filter(function(g){let need={};g.forEach(function(c){need[c]=(need[c]||0)+1;});for(let c in need){if((count[c]||0)<need[c])return false;}for(let c in need)count[c]-=need[c];return true;});
   localStorage.setItem('groups',JSON.stringify(groups));
   let used={},html='';
@@ -426,7 +455,7 @@ if(d.broadcastAt&&d.broadcastAt!=lastBroadcastAt){
 }
 let pos=[[50,2],[92,22],[92,80],[50,99],[8,80],[8,22]];
 let joined=d.players.some(function(p){return p.name==me;});
-if(joined&&joinShow&&document.activeElement.tagName!='INPUT'){joinShow=false;}
+if(joined&&joinShow&&document.getElementById('kb').style.display!='block'){joinShow=false;}
 document.getElementById('join').style.display=joinShow?'block':'none';
 document.getElementById('dealer').style.display=joinShow?'none':'flex';
 document.getElementById('modeTxt').innerText=d.mode=='pool'?(d.poolLimit+' POOL RUMMY'):'POINTS RUMMY';
