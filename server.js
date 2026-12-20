@@ -9,7 +9,7 @@ const PIN='4752',TURN_TIME=30;
 const S=['S','H','D','C'],R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 function makeDeck(){let d=[];for(let k=0;k<2;k++)for(let s of S)for(let r of R)d.push(r+s);d.push('JOKER','JOKER');for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function val(c){if(c=='JOKER')return 0;let r=c.slice(0,-1);if(wild&&r==wild.slice(0,-1))return 0;if(['A','K','Q','J','10'].includes(r))return 10;return parseInt(r);}
-function pts(p){let t=0;for(let c of p.hand)t+=val(c);return Math.min(t,80);}
+function pts(p){return leftPoints(p.hand);}//function pts(p){let t=0;for(let c of p.hand)t+=val(c);return Math.min(t,80);}
 function addScore(p,k){if(mode=='pool'){p.poolScore=(p.poolScore||0)+k;if(p.poolScore>=poolLimit){p.elim=true;p.drop=true;p.hand=[];}}else p.points-=k;}
 function alive(){return players.filter(x=>!x.elim);}
 function next(){do{turn=(turn+1)%players.length;}while(players[turn].drop||players[turn].elim);drawn=false;turnEnds=Date.now()+TURN_TIME*1000;}
