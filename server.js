@@ -5,14 +5,42 @@ let players=[],deck=[],pile=[],turn=0,wild=null,started=false,drawn=false,msg='I
 let inviteCode=''+Math.floor(1000+Math.random()*9000);
 let turnEnds=0,mode='points',poolLimit=101,dealAt=0;
 let broadcastText='',broadcastAt=0;
+let history=[],roundNo=0,autoPlay=false,finalWinner='',nextTimer=null;
 const PIN='4752',TURN_TIME=30;
 const S=['S','H','D','C'],R=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 function makeDeck(){let d=[];for(let k=0;k<2;k++)for(let s of S)for(let r of R)d.push(r+s);d.push('JOKER','JOKER');for(let i=d.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}return d;}
 function val(c){if(c=='JOKER')return 0;let r=c.slice(0,-1);if(wild&&r==wild.slice(0,-1))return 0;if(['A','K','Q','J','10'].includes(r))return 10;return parseInt(r);}
-function pts(p){return leftPoints(p.hand);}//function pts(p){let t=0;for(let c of p.hand)t+=val(c);return Math.min(t,80);}
+function pts(p){return leftPoints(p.hand);}
 function addScore(p,k){if(mode=='pool'){p.poolScore=(p.poolScore||0)+k;if(p.poolScore>=poolLimit){p.elim=true;p.drop=true;p.hand=[];}}else p.points-=k;}
 function alive(){return players.filter(x=>!x.elim);}
 function next(){do{turn=(turn+1)%players.length;}while(players[turn].drop||players[turn].elim);drawn=false;turnEnds=Date.now()+TURN_TIME*1000;}
+function startRound(){
+  let act=alive();
+  if(act.length<2)return false;
+  deck=makeDeck();pile=[];wild=deck.pop();
+  players.forEach(p=>{p.hand=[];p.drop=!!p.elim;p.miss=0;if(!p.elim)for(let i=0;i<13;i++)p.hand.push(deck.pop());});
+  pile.push(deck.pop());
+  turn=players.findIndex(p=>!p.elim);
+  drawn=false;started=true;dealAt=Date.now();roundNo++;
+  turnEnds=Date.now()+TURN_TIME*1000;
+  msg='Round '+roundNo+' chalu! '+players[turn].name+' ki baari';
+  return true;
+}
+function recordAndNext(winner,deltas,reason){
+  history.push({round:roundNo,winner:winner,reason:reason,scores:players.map(function(p){return {name:p.name,delta:deltas[p.name]||0,total:mode=='pool'?(p.poolScore||0):p.points};})});
+  started=false;
+  if(mode=='pool'&&alive().length<=1){
+    finalWinner=alive().length?alive()[0].name:winner;
+    autoPlay=false;
+    msg='🏆 '+finalWinner+' ne pura '+poolLimit+' Pool jeet liya!';
+    return;
+  }
+  if(autoPlay){
+    msg='Round '+roundNo+' khatm! Agla round 8 second me apne aap chalu hoga';
+    clearTimeout(nextTimer);
+    nextTimer=setTimeout(function(){if(autoPlay&&!started)startRound();},8000);
+  }
+}
 setInterval(function(){
   if(!started||!players.length||Date.now()<turnEnds)return;
   let p=players[turn];
@@ -22,8 +50,14 @@ setInterval(function(){
   else if(deck.length)pile.push(deck.pop());
   if(p.miss>=3){
     addScore(p,40);p.drop=true;p.hand=[];
+    let left=players.filter(x=>!x.drop);
+    if(left.length<=1){
+      let d={};d[p.name]=40;
+      msg=p.name+' 3 baar time pe nahi khela, Drop! '+left[0].name+' jeet gaya';
+      recordAndNext(left[0].name,d,'Baaki sab Drop');
+      return;
+    }
     msg=p.name+' 3 baar time pe nahi khela, Drop! '+(p.elim?'Pool se bahar!':'-40');
-    if(players.filter(x=>!x.drop).length<=1){started=false;return;}
   }else{
     msg=p.name+' ka time khatam! ('+p.miss+'/3)';
   }
@@ -514,7 +548,7 @@ document.getElementById('pointsLeft').innerHTML=(!dealing&&d.hand.length)?('Bach
 if(!dealing)document.getElementById('hand').innerHTML=renderHand(d.hand);}
 setInterval(load,1000);load();
 </script></body></html>`));
-app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}#bmsg{width:88%;max-width:420px}.live{background:linear-gradient(#ffffff,#bbdefb);color:#263238;border-radius:16px;padding:10px;margin:10px 0;border:3px solid #ffd54a}.live h3{margin:4px}.chip{display:inline-block;background:#fff;border:1px solid #90a4ae;border-radius:6px;padding:3px 6px;margin:2px;font-weight:bold;font-size:15px}.chip.red{color:#d32f2f}.livePlayer{background:rgba(255,255,255,.65);border-radius:12px;padding:7px;margin:7px 0}.livePlayer.turnNow{outline:3px solid #ff9100;background:#fff3c4}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" type="password" placeholder="Admin PIN" inputmode="numeric" autocomplete="off"><button onclick="load()">KHOLO</button><div id="box"></div><script>
+app.get('/admin',(req,res)=>res.send(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><style>*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}body{font-family:Arial;background:#102a43;color:#fff;text-align:center;padding:15px}button{padding:13px;margin:6px;border:0;border-radius:10px;font-size:16px;font-weight:bold;background:#ffd54a}button.on{background:#69f0ae;outline:3px solid #fff}input{padding:12px;border-radius:10px;border:0;font-size:17px;width:150px;text-align:center}#code{font-size:52px;font-weight:bold;color:#ffd54a;letter-spacing:8px}.pl{background:rgba(255,255,255,.12);margin:6px;padding:10px;border-radius:10px}.pl b{font-size:19px;color:#ffd54a}.amt{width:90px;padding:9px;font-size:16px}.pm{padding:9px 16px;font-size:19px}.plus{background:#69f0ae}.minus{background:#ff8a80}#bmsg{width:88%;max-width:420px}.live{background:linear-gradient(#ffffff,#bbdefb);color:#263238;border-radius:16px;padding:10px;margin:10px 0;border:3px solid #ffd54a}.live h3{margin:4px}.chip{display:inline-block;background:#fff;border:1px solid #90a4ae;border-radius:6px;padding:3px 6px;margin:2px;font-weight:bold;font-size:15px}.chip.red{color:#d32f2f}.livePlayer{background:rgba(255,255,255,.65);border-radius:12px;padding:7px;margin:7px 0}.livePlayer.turnNow{outline:3px solid #ff9100;background:#fff3c4}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}.report{background:#fff;color:#263238;border-radius:16px;padding:12px;margin:12px 0;border:3px solid #69f0ae;text-align:left}.report h3{text-align:center;margin:4px}.roundBox{background:#e3f2fd;border-radius:12px;padding:9px;margin:8px 0}.roundBox b{color:#0d47a1}.finalBox{background:linear-gradient(#fff9c4,#ffd54a);border-radius:12px;padding:12px;text-align:center;font-size:20px;font-weight:bold;color:#4d0d0d}</style></head><body><h2>👑 Admin Panel</h2><input id="pin" type="password" placeholder="Admin PIN" inputmode="numeric" autocomplete="off"><button onclick="load()">KHOLO</button><div id="box"></div><script>
 document.addEventListener('contextmenu',function(e){if(e.target.tagName!='INPUT')e.preventDefault();});
 async function post(u,b){b.pin=document.getElementById('pin').value;let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});alert(await r.text());load();}
 function newCode(){post('/newcode',{});}function start(){post('/start',{});}function resetAll(){if(confirm('Sab saaf kar du? Points bhi ud jayenge'))post('/reset',{});}function kick(n){if(confirm(n+' ko nikalu? Uske points bhi jayenge'))post('/kick',{name:n});}
@@ -536,31 +570,95 @@ async function load(){
   let cur=d.mode=='pool'?(d.poolLimit+' POOL RUMMY'):'POINTS RUMMY';
   let turnName=d.players[d.turn]?d.players[d.turn].name:'-';
   let live='<div class="live"><h3><span class="dot"></span> LIVE GAME</h3>'
-    +'<div>'+(d.started?('<b>'+turnName+'</b> ki baari • ⏱ '+d.timeLeft+' second'):'Round chalu nahi hai')+'</div>'
+    +'<div>'+(d.started?('Round '+d.roundNo+' • <b>'+turnName+'</b> ki baari • ⏱ '+d.timeLeft+' second'):'Round chalu nahi hai')+'</div>'
     +'<div>Wild Joker '+chip(d.wild)+' Discard '+chip(d.top)+' Deck me <b>'+d.deck+'</b> patte</div>'
     +'<div>'+d.msg+'</div>'
     +d.players.map(function(p,i){
       return '<div class="livePlayer'+(d.started&&i==d.turn?' turnNow':'')+'"><b>'+p.name+'</b>'+(d.started&&i==d.turn?' 👈 baari':'')+(p.elim?' 💀 BAHAR':(p.drop?' DROP':''))+' • Bache points <b>'+p.leftPoints+'</b><br>'+(p.hand.length?p.hand.map(chip).join(''):'Koi patta nahi')+'</div>';
     }).join('')
     +'</div>';
-  document.getElementById('box').innerHTML='<p>Invite Code doston ko bhejo:</p><div id="code">'+d.code+'</div><button onclick="newCode()">🔄 NAYA CODE</button>'+live+'<h3>📢 Sabko Message Bhejo, Awaaz Me Sunega</h3><input id="bmsg" placeholder="Jo bolna hai wo likho"><br><button onclick="broadcast()">🔊 SABKO SUNAO</button><h3>Game Type: '+cur+'</h3><button class="'+(d.mode=='pool'&&d.poolLimit==101?'on':'')+'" onclick="setMode(\\'pool\\',101)">101 POOL</button><button class="'+(d.mode=='pool'&&d.poolLimit==201?'on':'')+'" onclick="setMode(\\'pool\\',201)">201 POOL</button><button class="'+(d.mode=='points'?'on':'')+'" onclick="setMode(\\'points\\',101)">POINTS</button><br><button onclick="start()">▶ ROUND START</button><button onclick="resetAll()">🗑 SAB SAAF</button><h3>Khiladi aur Points ('+d.players.length+'/6)</h3>'+d.players.map(function(p,i){let score=d.mode=='pool'?('Score <b>'+p.poolScore+'/'+d.poolLimit+'</b>'+(p.elim?' BAHAR':'')):('🪙 <b>'+p.points+'</b> points');return '<div class="pl">'+p.name+' • '+score+'<br><input class="amt" id="amt'+i+'" value="100" inputmode="numeric"><button class="pm plus" onclick="adjust(\\''+p.name+'\\','+i+',1)">+</button><button class="pm minus" onclick="adjust(\\''+p.name+'\\','+i+',-1)">−</button><button onclick="kick(\\''+p.name+'\\')">Nikalo</button></div>';}).join('');
+    let report='<div class="report"><h3>📋 PURE GAME KI REPORT</h3>';
+  if(d.finalWinner)report+='<div class="finalBox">🏆 Pura game jeeta: '+d.finalWinner+'</div>';
+  if(!d.history.length)report+='<p style="text-align:center">Abhi koi round pura nahi hua</p>';
+  report+=d.history.map(function(h){
+    return '<div class="roundBox"><b>Round '+h.round+'</b> • Jeeta: <b>'+h.winner+'</b> ('+h.reason+')<br>'
+      +h.scores.map(function(s){
+        let sign=s.delta>0?'+':'';
+        return s.name+': <b>'+sign+s.delta+'</b> (kul '+s.total+')';
+      }).join('<br>')
+      +'</div>';
+  }).join('');
+  report+='</div>';
+  document.getElementById('box').innerHTML='<p>Invite Code doston ko bhejo:</p><div id="code">'+d.code+'</div><button onclick="newCode()">🔄 NAYA CODE</button>'+live+'<h3>📢 Sabko Message Bhejo, Awaaz Me Sunega</h3><input id="bmsg" placeholder="Jo bolna hai wo likho"><br><button onclick="broadcast()">🔊 SABKO SUNAO</button><h3>Game Type: '+cur+'</h3><button class="'+(d.mode=='pool'&&d.poolLimit==101?'on':'')+'" onclick="setMode(\\'pool\\',101)">101 POOL</button><button class="'+(d.mode=='pool'&&d.poolLimit==201?'on':'')+'" onclick="setMode(\\'pool\\',201)">201 POOL</button><button class="'+(d.mode=='points'?'on':'')+'" onclick="setMode(\\'points\\',101)">POINTS</button><br><button onclick="start()">▶ ROUND START</button><button onclick="resetAll()">🗑 SAB SAAF</button><h3>Khiladi aur Points ('+d.players.length+'/6)</h3>'+d.players.map(function(p,i){let score=d.mode=='pool'?('Score <b>'+p.poolScore+'/'+d.poolLimit+'</b>'+(p.elim?' BAHAR':'')):('🪙 <b>'+p.points+'</b> points');return '<div class="pl">'+p.name+' • '+score+'<br><input class="amt" id="amt'+i+'" value="100" inputmode="numeric"><button class="pm plus" onclick="adjust(\\''+p.name+'\\','+i+',1)">+</button><button class="pm minus" onclick="adjust(\\''+p.name+'\\','+i+',-1)">−</button><button onclick="kick(\\''+p.name+'\\')">Nikalo</button></div>';}).join('')+report;
 }
 setInterval(load,2000);
 </script></body></html>`));
-app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim})),hand:p?p.hand:[],myPoints:p?leftPoints(p.hand):0,turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,started:started,mode:mode,poolLimit:poolLimit,dealAt:dealAt,broadcastText:broadcastText,broadcastAt:broadcastAt,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0});});
-app.get('/adminstate',(req,res)=>{if(req.query.pin!=PIN)return res.json({error:1});res.json({code:inviteCode,mode:mode,poolLimit:poolLimit,started:started,turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0,players:players.map(x=>({name:x.name,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim,hand:x.hand,leftPoints:leftPoints(x.hand)}))});});
+app.get('/state',(req,res)=>{let p=players.find(x=>x.name==req.query.name);res.json({players:players.map(x=>({name:x.name,count:x.hand.length,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim})),hand:p?p.hand:[],myPoints:p?leftPoints(p.hand):0,turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,started:started,mode:mode,poolLimit:poolLimit,dealAt:dealAt,roundNo:roundNo,finalWinner:finalWinner,broadcastText:broadcastText,broadcastAt:broadcastAt,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0});});
+app.get('/adminstate',(req,res)=>{if(req.query.pin!=PIN)return res.json({error:1});res.json({code:inviteCode,mode:mode,poolLimit:poolLimit,started:started,turn:turn,wild:wild,top:pile[pile.length-1]||null,deck:deck.length,msg:msg,roundNo:roundNo,history:history,finalWinner:finalWinner,timeLeft:started?Math.max(0,Math.ceil((turnEnds-Date.now())/1000)):0,players:players.map(x=>({name:x.name,points:x.points,poolScore:x.poolScore||0,drop:x.drop,elim:!!x.elim,hand:x.hand,leftPoints:leftPoints(x.hand)}))});});
 app.post('/autogroup',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(!p)return res.json({error:'Ye naam join hi nahi hai'});if(!p.hand.length)return res.json({error:'Abhi patte nahi mile'});let r=bestGrouping(p.hand);p.hand=r.hand;res.json(r);});
 app.post('/broadcast',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');let t=(req.body.text||'').trim().slice(0,140);if(!t)return res.send('Message likho');broadcastText=t;broadcastAt=Date.now();msg='Admin: '+t;res.send('Message sabko suna diya');});
 app.post('/adjust',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');let p=players.find(x=>x.name==req.body.name);if(!p)return res.send('Khiladi nahi mila');let d=parseInt(req.body.delta)||0;if(mode=='pool'){p.poolScore=Math.max(0,(p.poolScore||0)+d);p.elim=p.poolScore>=poolLimit;if(!p.elim&&!started)p.drop=false;if(p.elim){p.drop=true;p.hand=[];}msg='Admin ne '+p.name+' ka score '+(d>0?'+':'')+d+' kiya, ab '+p.poolScore+'/'+poolLimit;return res.send(msg);}p.points+=d;msg='Admin ne '+p.name+' ke points '+(d>0?'+':'')+d+' kiye, ab '+p.points;res.send(msg);});
-app.post('/setmode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');mode=req.body.mode=='pool'?'pool':'points';poolLimit=req.body.poolLimit==201?201:101;started=false;msg=(mode=='pool'?poolLimit+' Pool Rummy':'Points Rummy')+' lag gaya, Admin Start karega';res.send(msg);});
+app.post('/setmode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');mode=req.body.mode=='pool'?'pool':'points';poolLimit=req.body.poolLimit==201?201:101;started=false;autoPlay=false;clearTimeout(nextTimer);history=[];roundNo=0;finalWinner='';players.forEach(function(p){p.poolScore=0;p.elim=false;p.drop=false;p.hand=[];});msg=(mode=='pool'?poolLimit+' Pool Rummy':'Points Rummy')+' lag gaya, Admin Start karega';res.send(msg);});
 app.post('/newcode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');inviteCode=''+Math.floor(1000+Math.random()*9000);res.send('Naya code: '+inviteCode);});
-app.post('/reset',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=[];deck=[];pile=[];wild=null;started=false;inviteCode=''+Math.floor(1000+Math.random()*9000);msg='Invite code daal ke Join karo';res.send('Sab saaf, naya code: '+inviteCode);});
+app.post('/reset',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=[];deck=[];pile=[];wild=null;started=false;autoPlay=false;clearTimeout(nextTimer);history=[];roundNo=0;finalWinner='';inviteCode=''+Math.floor(1000+Math.random()*9000);msg='Invite code daal ke Join karo';res.send('Sab saaf, naya code: '+inviteCode);});
 app.post('/kick',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=players.filter(x=>x.name!=req.body.name);if(turn>=players.length)turn=0;res.send('Nikaal diya');});
 app.post('/join',(req,res)=>{let n=(req.body.name||'').trim();let c=String(req.body.code||'').trim();if(!n)return res.send('Naam likho');if(c!=inviteCode)return res.send('Invite Code galat hai');if(players.find(x=>x.name==n))return res.send('Join ho gaya');if(players.length>=6)return res.send('6 dost pure ho gaye');players.push({name:n,hand:[],points:10000,poolScore:0,drop:false,elim:false,miss:0});msg=n+' jud gaya, Admin ke Start ka wait karo';res.send('Join ho gaya, 10000 points mile');});
-app.post('/start',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat hai');let act=alive();if(act.length<2)return res.send('Kam se kam 2 dost chahiye');deck=makeDeck();pile=[];wild=deck.pop();players.forEach(p=>{p.hand=[];p.drop=!!p.elim;p.miss=0;if(!p.elim)for(let i=0;i<13;i++)p.hand.push(deck.pop());});pile.push(deck.pop());turn=players.findIndex(p=>!p.elim);drawn=false;started=true;dealAt=Date.now();turnEnds=Date.now()+TURN_TIME*1000;msg=players[turn].name+' ki baari, Deck ya Discard dabao';res.send('Round shuru');});
+app.post('/start',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat hai');if(alive().length<2)return res.send('Kam se kam 2 dost chahiye');autoPlay=true;finalWinner='';clearTimeout(nextTimer);if(startRound())return res.send('Round '+roundNo+' shuru, ab agle round apne aap chalenge');res.send('Round chalu nahi hua');});
 app.post('/draw',(req,res)=>{let p=players[turn];if(!started||!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(drawn)return res.send('Card utha liya hai, ek phenko');if(req.body.from=='pile'&&pile.length)p.hand.push(pile.pop());else p.hand.push(deck.pop());drawn=true;msg=p.name+' ne card uthaya';res.send('');});
 app.post('/discard',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0)return res.send('Card chuno');pile.push(p.hand.splice(req.body.i,1)[0]);p.miss=0;next();msg=players[turn].name+' ki baari';res.send('');});
 app.post('/sort',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(p)p.hand.sort((a,b)=>{if(a=='JOKER')return 1;if(b=='JOKER')return -1;let d=S.indexOf(a.slice(-1))-S.indexOf(b.slice(-1));return d||R.indexOf(a.slice(0,-1))-R.indexOf(b.slice(0,-1));});res.send('');});
-app.post('/declare',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0||p.hand.length!=14)return res.send('Phenkne wala card chuno');let finish=p.hand.splice(req.body.i,1)[0];pile.push(finish);started=false;if(!validHand(p.hand)){addScore(p,80);msg=p.name+' ka GALAT Declare! +80'+(p.elim?', Pool se bahar!':'');return res.send(msg);}if(mode=='pool'){players.forEach(x=>{if(x!=p&&!x.drop&&!x.elim)addScore(x,pts(x));});let left=alive();msg=left.length==1?(left[0].name+' ne '+poolLimit+' POOL jeet liya! 🏆'):(p.name+' round jeet gaya!');return res.send(msg);}let jeeta=0;players.forEach(x=>{if(x!=p&&!x.drop){let k=pts(x);x.points-=k;jeeta+=k;}});p.points+=jeeta;msg=p.name+' jeet gaya! +'+jeeta+' points';res.send(msg);});
-app.post('/drop',(req,res)=>{let p=players.find(x=>x.name==req.body.name);if(!p)return res.send('Ye naam join hi nahi hai');if(p.drop)return res.send(p.name+' pehle hi DROP ho chuka hai');let k=(players[turn]==p&&drawn)?40:20;addScore(p,k);p.drop=true;p.hand=[];msg=p.name+' ne Drop kiya, '+(mode=='pool'?('+'+k+' score') :('-'+k))+(p.elim?', Pool se bahar!':'');if(started&&players[turn]==p){if(players.filter(x=>!x.drop).length<=1)started=false;else next();}res.send(msg);});
+app.post('/declare',(req,res)=>{
+  let p=players[turn];
+  if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');
+  if(!drawn)return res.send('Pehle card uthao');
+  if(req.body.i<0||p.hand.length!=14)return res.send('Phenkne wala card chuno');
+  let finish=p.hand.splice(req.body.i,1)[0];
+  pile.push(finish);
+  if(!validHand(p.hand)){
+    addScore(p,80);
+    let d={};d[p.name]=mode=='pool'?80:-80;
+    msg=p.name+' ka GALAT Declare! '+(mode=='pool'?'+80':'-80');
+    recordAndNext('Koi nahi',d,p.name+' ka galat Declare');
+    return res.send(msg);
+  }
+  let deltas={};
+  if(mode=='pool'){
+    players.forEach(function(x){
+      if(x!=p&&!x.drop&&!x.elim){let k=pts(x);deltas[x.name]=k;addScore(x,k);}
+      else deltas[x.name]=0;
+    });
+    msg=p.name+' Round '+roundNo+' jeet gaya!';
+    recordAndNext(p.name,deltas,'Declare');
+    return res.send(msg);
+  }
+  let jeeta=0;
+  players.forEach(function(x){
+    if(x!=p&&!x.drop){let k=pts(x);x.points-=k;deltas[x.name]=-k;jeeta+=k;}
+    else deltas[x.name]=0;
+  });
+  p.points+=jeeta;
+  deltas[p.name]=jeeta;
+  msg=p.name+' Round '+roundNo+' jeet gaya! +'+jeeta+' points';
+  recordAndNext(p.name,deltas,'Declare');
+  res.send(msg);
+});
+app.post('/drop',(req,res)=>{
+  let p=players.find(x=>x.name==req.body.name);
+  if(!p)return res.send('Ye naam join hi nahi hai');
+  if(p.drop)return res.send(p.name+' pehle hi DROP ho chuka hai');
+  let k=(players[turn]==p&&drawn)?40:20;
+  addScore(p,k);p.drop=true;p.hand=[];
+  msg=p.name+' ne Drop kiya, '+(mode=='pool'?('+'+k+' score'):('-'+k))+(p.elim?', Pool se bahar!':'');
+  if(started){
+    let left=players.filter(x=>!x.drop);
+    if(left.length<=1){
+      let d={};d[p.name]=mode=='pool'?k:-k;
+      msg=msg+' '+left[0].name+' jeet gaya';
+      recordAndNext(left[0].name,d,'Baaki sab Drop');
+      return res.send(msg);
+    }
+    if(players[turn]==p)next();
+  }
+  res.send(msg);
+});
 app.listen(process.env.PORT||3000,function(){console.log('Live')});
