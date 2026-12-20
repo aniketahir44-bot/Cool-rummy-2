@@ -29,6 +29,7 @@ function makeIcon(size){
       if(inCard(.60,.50,.155,.235)){r=255;g=255;b=255;}
       if(inCard(.60,.50,.155,.235)&&Math.min(.155-Math.abs(u-.60),.235-Math.abs(v-.50))<0.012){r=176;g=190;b=197;}
       let diamond=Math.abs(u-.60)/.085+Math.abs(v-.50)/.125;
+      if(diamond<1.2){r=255;g=255;b=255;}
       if(diamond<1){r=211;g=47;b=47;}
       let corner=Math.hypot(u-.50,v-.30);
       if(corner<0.045){r=255;g=213;b=74;}
@@ -39,7 +40,7 @@ function makeIcon(size){
   let ihdr=Buffer.alloc(13);
   ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);
   ihdr[8]=8;ihdr[9]=2;
-  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk('IHDR',ihdr),pngChunk('IDAT',zlib.deflateSync(raw)),pngChunk('IEND',Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([STRIPPED binary array with 8 items]),pngChunk('IHDR',ihdr),pngChunk('IDAT',zlib.deflateSync(raw)),pngChunk('IEND',Buffer.alloc(0))]);
 }
 let icon192=makeIcon(192),icon512=makeIcon(512);
 app.get('/icon-192.png',(req,res)=>{res.type('png').send(icon192);});
@@ -290,7 +291,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .dealerSuit{position:absolute;font-size:18px;font-weight:bold;animation:floatSuit 1.6s infinite;text-shadow:0 0 8px #ffd54a}
 .ds1{left:0;top:2px;color:#37474f}.ds2{right:2px;top:0;color:#d32f2f;animation-delay:.35s}.ds3{left:4px;bottom:16px;color:#d32f2f;animation-delay:.7s}.ds4{right:8px;bottom:34px;color:#37474f;animation-delay:1.05s}
 .dealerName{position:absolute;left:50%;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:bold;color:#442c00;padding:2px 10px;border-radius:12px;background:linear-gradient(110deg,#b8860b,#fff59d,#ffb300,#fff59d,#b8860b);background-size:200% auto;animation:shine 2s linear infinite;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-#dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:18px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:300px}
+#dealerTxt{background:linear-gradient(#ffffff,#fff3c4);color:#4d0d0d;font-weight:bold;font-size:14px;padding:8px 14px;border-radius:18px;position:relative;border:3px solid #ffd54a;box-shadow:0 4px 14px rgba(0,0,0,.45);animation:bubblePop 1.6s infinite;max-width:215px}
 #dealerTxt:before{content:'';position:absolute;left:-13px;top:50%;transform:translateY(-50%);border:8px solid transparent;border-right-color:#ffd54a;border-left:0}
 #dealLayer{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:40;overflow:hidden}
 .flyCard{position:absolute;width:34px;height:48px;border-radius:6px;background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 5px,#7f0000 5px,#7f0000 10px);border:3px solid #fff;box-shadow:0 5px 12px rgba(0,0,0,.45);transform:translate(-50%,-50%)}
@@ -300,15 +301,15 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 @keyframes chamak{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
 .myturn .av{background:linear-gradient(#ff9800,#e65100);border-color:#fff;box-shadow:0 0 0 6px #ffeb3b,0 0 35px #ff9800;animation:chamak .6s infinite}
 .myturn .nm{background:#e65100;color:#fff;font-weight:bold}
-#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px;color:#263238;font-weight:bold}
+#center{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:flex;gap:16px;align-items:flex-end}.slot{font-size:10px;color:#263238;font-weight:bold}
 .card{background:linear-gradient(#fff,#eceff1);color:#111;width:46px;height:62px;border-radius:8px;display:inline-block;margin:2px;position:relative;box-shadow:0 3px 7px rgba(0,0,0,.35);vertical-align:top;border:1px solid #b0bec5;cursor:pointer}
 .card b{position:absolute;left:5px;top:3px;font-size:15px;pointer-events:none}.card i{position:absolute;left:0;right:0;top:21px;font-size:26px;font-style:normal;pointer-events:none}.red{color:#d32f2f}
 .deck{background:repeating-linear-gradient(45deg,#b71c1c,#b71c1c 6px,#7f0000 6px,#7f0000 12px);border:4px solid #fff}
 @keyframes drawIn{0%{transform:translate(-160px,-130px) rotate(-28deg) scale(.65);opacity:0}55%{opacity:1}100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}}
-@keyframes flyOut{0%{transform:translateY(-12px) scale(1);opacity:1}100%{transform:translate(120px,-150px) rotate(24deg) scale(.7);opacity:0}}
+@keyframes flyOut{0%{transform:translateY(-12px) scale(1);opacity:1}100%{transform:translateY(-165px) scale(.92);opacity:.15}}
 @keyframes deckTap{0%{transform:scale(1)}50%{transform:scale(.88) rotate(-4deg)}100%{transform:scale(1)}}
 .newCard{animation:drawIn .55s cubic-bezier(.22,1.35,.36,1);z-index:30;outline:3px solid #00c853}
-.flyOut{animation:flyOut .38s ease-in forwards;z-index:30}
+.flyOut{animation:flyOut .24s cubic-bezier(.22,1,.36,1) forwards;z-index:30}
 .deck:active{animation:deckTap .3s}
 #timerWrap{flex:none;height:15px;margin:1px 70px;background:rgba(38,50,56,.35);border-radius:10px;position:relative;overflow:hidden}
 #timerBar{height:100%;width:100%;background:linear-gradient(90deg,#ffeb3b,#ffb300);transition:width 1s linear}
@@ -534,7 +535,7 @@ async function discard(){
   unlockAudio();keepScreenOn();
   if(sel<0){alert('Pehle phenkne wala card chuno');return;}
   let el=document.querySelector('#hand .sel');
-  if(el){el.classList.add('flyOut');discardSound();await new Promise(function(r){setTimeout(r,380);});}
+  if(el){el.classList.add('flyOut');discardSound();await new Promise(function(r){setTimeout(r,150);});}
   let t=await post('/discard',{name:me,i:sel});
   sel=-1;
 }
@@ -549,7 +550,7 @@ function sortCards(){post('/sort',{name:me});sel=-1;}
 function groupMode(){gmode=!gmode;mark=[];document.getElementById('gbtn').innerText=gmode?'GROUP BAND':'GROUP';load();}
 function makeGroup(){if(mark.length<3||mark.length>4){alert('3 ya 4 card chuno, abhi '+mark.length+' chune hain');return;}let codes=mark.map(function(i){return lastHand[i];});groups=groups.filter(function(g){return !g.some(function(c){return codes.includes(c);});});groups.push(codes);localStorage.setItem('groups',JSON.stringify(groups));mark=[];gmode=false;document.getElementById('gbtn').innerText='GROUP';load();}
 function clearGroups(){groups=[];mark=[];localStorage.setItem('groups','[]');load();}
-function cardTap(i){unlockAudio();keepScreenOn();if(gmode){let k=mark.indexOf(i);if(k>=0)mark.splice(k,1);else if(mark.length<4)mark.push(i);else alert('Zyada se zyada 4 card');}else sel=i;load();}
+function cardTap(i){unlockAudio();keepScreenOn();if(gmode){let k=mark.indexOf(i);if(k>=0)mark.splice(k,1);else if(mark.length<4)mark.push(i);else alert('Zyada se zyada 4 card');}else sel=i;document.getElementById('hand').innerHTML=renderHand(lastHand);}
 function cardHtml(c,click,extra){if(!c)return '<span class="card"></span>';if(c=='JOKER')return '<span class="card red '+(extra||'')+'" onclick="'+click+'"><b>J</b><i>★</i></span>';let r=c.slice(0,-1),s=c.slice(-1),sym={S:'♠',H:'♥',D:'♦',C:'♣'}[s],cls=(s=='H'||s=='D')?'card red':'card';return '<span class="'+cls+' '+(extra||'')+'" onclick="'+click+'"><b>'+r+'</b><i>'+sym+'</i></span>';}
 function renderHand(hand){
   let isNew=hand.length>prevHandLen&&prevHandLen>=13;
@@ -637,7 +638,7 @@ async function load(){
       return '<div class="livePlayer'+(d.started&&i==d.turn?' turnNow':'')+'"><b>'+p.name+'</b>'+(d.started&&i==d.turn?' 👈 baari':'')+(p.elim?' 💀 BAHAR':(p.drop?' DROP':''))+' • Bache points <b>'+p.leftPoints+'</b><br>'+(p.hand.length?p.hand.map(chip).join(''):'Koi patta nahi')+'</div>';
     }).join('')
     +'</div>';
-    let report='<div class="report"><h3>📋 PURE GAME KI REPORT</h3>';
+  let report='<div class="report"><h3>📋 PURE GAME KI REPORT</h3>';
   if(d.finalWinner)report+='<div class="finalBox">🏆 Pura game jeeta: '+d.finalWinner+'</div>';
   if(!d.history.length)report+='<p style="text-align:center">Abhi koi round pura nahi hua</p>';
   report+=d.history.map(function(h){
@@ -676,7 +677,7 @@ app.post('/declare',(req,res)=>{
   pile.push(finish);
   if(!validHand(p.hand)){
     addScore(p,80);
-     let d={};d[p.name]=mode=='pool'?80:-80;
+    let d={};d[p.name]=mode=='pool'?80:-80;
     msg=p.name+' ka GALAT Declare! '+(mode=='pool'?'+80':'-80');
     recordAndNext('Koi nahi',d,p.name+' ka galat Declare');
     return res.send(msg);
