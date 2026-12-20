@@ -190,6 +190,7 @@ html,body{margin:0;padding:0;overflow:hidden}body{font-family:Arial;background:#
 input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padding:6px 10px;margin:2px;border:0;border-radius:22px;font-weight:bold;background:linear-gradient(#ffe082,#ffb300);color:#442c00;box-shadow:0 3px 0 #8d6e00}
 #join{padding:2px;background:rgba(255,255,255,.45);flex:none}
 #join input{background:#fff;text-align:center;font-weight:bold;font-size:15px}
+#joinStatus{color:#b71c1c;font-weight:bold;font-size:14px;margin-left:8px}
 #kb{display:none;position:absolute;left:0;right:0;bottom:0;z-index:80;background:rgba(38,50,56,.96);padding:6px 8px 10px;border-top:4px solid #ffd54a}
 #kbTitle{color:#ffd54a;font-weight:bold;font-size:15px;margin-bottom:4px}
 #kbVal{background:#fff;border-radius:12px;font-size:22px;font-weight:bold;padding:4px;margin:0 auto 6px;max-width:340px;min-height:36px;color:#263238}
@@ -252,7 +253,7 @@ input{padding:4px;border-radius:20px;border:0;width:100px;margin:1px}button{padd
 .small{background:linear-gradient(#fff,#cfd8dc);color:#222;box-shadow:0 3px 0 #607d8b}.blue{background:linear-gradient(#81d4fa,#0288d1);color:#fff;box-shadow:0 3px 0 #01579b}.green{background:linear-gradient(#a5d6a7,#2e7d32);color:#fff;box-shadow:0 3px 0 #1b5e20}
 </style></head><body><div id="app">
 <div id="bar">♠ POINTS <span>RUMMY</span> ♥<span id="modeTxt">POINTS RUMMY</span><button id="nameBtn" onclick="toggleJoin()">✏️</button></div>
-<div id="join"><input id="name" placeholder="Apna naam" readonly onclick="openKb('name')"><input id="code" placeholder="Invite Code" readonly onclick="openKb('code')"><button onclick="join()">JOIN</button></div>
+<div id="join"><input id="name" placeholder="Apna naam" readonly onclick="openKb('name')"><input id="code" placeholder="Invite Code" readonly onclick="openKb('code')"><button id="joinBtn" onclick="join()">JOIN</button><span id="joinStatus"></span></div>
 <div id="broadcast"></div><div id="dealLayer"></div>
 <div id="dealer"><div class="dealerWrap"><span class="dealerSuit ds1">♠</span><span class="dealerSuit ds2">♥</span><span class="dealerSuit ds3">♦</span><span class="dealerSuit ds4">♣</span><div class="dealerCircle"><div class="dealerMan">👳</div></div><span class="dealerFan">🂠</span><div class="dealerName">👑 Ramu Dealer</div></div><div id="dealerTxt">Sab jud jao, main patte baantunga</div></div>
 <div id="table"><div id="players"></div><div id="center"></div></div>
@@ -399,6 +400,42 @@ async function startDeal(d){
   dealing=false;
   load();
 }
+async function post(u,b){let r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});let t=await r.text();if(t)alert(t);load();return t;}
+async function join(){
+  let st=document.getElementById('joinStatus');
+  st.innerText='JOIN ho raha hai...';
+  try{
+    unlockAudio();unlockVoice();keepScreenOn();
+    document.getElementById('kb').style.display='none';
+    me=document.getElementById('name').value.trim();
+    let code=document.getElementById('code').value.trim();
+    if(!me){st.innerText='Naam likho';return;}
+    if(!code){st.innerText='Code likho';return;}
+    localStorage.setItem('me',me);
+    let r=await fetch('/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:me,code:code})});
+    let t=await r.text();
+    st.innerText=t;
+    if(t.includes('Join ho gaya'))joinShow=false;
+    load();
+  }catch(e){
+    st.innerText='Net atak gaya, dobara dabao';
+  }
+}
+async function draw(f){unlockAudio();keepScreenOn();let t=await post('/draw',{name:me,from:f});if(!t)drawSound();}
+async function autoGroup(){
+  unlockAudio();keepScreenOn();
+  let r=await fetch('/autogroup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:me})});
+  let d=await r.json();
+  if(d.error){alert(d.error);return;}
+  groups=d.groups;
+  localStorage.setItem('groups',JSON.stringify(groups));
+  mark=[];gmode=false;
+  document.getElementById('gbtn').innerText='GROUP';
+  sel=d.discardIndex;
+  beep(880,0);beep(1174,0.15);
+  if(!d.groups.length)alert('Is haath me abhi koi group ban hi nahi sakta');
+  load();
+}
 async function discard(){
   unlockAudio();keepScreenOn();
   if(sel<0){alert('Pehle phenkne wala card chuno');return;}
@@ -424,7 +461,7 @@ function renderHand(hand){
   let isNew=hand.length>prevHandLen&&prevHandLen>=13;
   prevHandLen=hand.length;
   lastHand=hand;
-   let count={};hand.forEach(function(c){count[c]=(count[c]||0)+1;});
+  let count={};hand.forEach(function(c){count[c]=(count[c]||0)+1;});
   groups=groups.filter(function(g){let need={};g.forEach(function(c){need[c]=(need[c]||0)+1;});for(let c in need){if((count[c]||0)<need[c])return false;}for(let c in need)count[c]-=need[c];return true;});
   localStorage.setItem('groups',JSON.stringify(groups));
   let used={},html='';
@@ -519,7 +556,7 @@ app.post('/setmode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat'
 app.post('/newcode',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');inviteCode=''+Math.floor(1000+Math.random()*9000);res.send('Naya code: '+inviteCode);});
 app.post('/reset',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=[];deck=[];pile=[];wild=null;started=false;inviteCode=''+Math.floor(1000+Math.random()*9000);msg='Invite code daal ke Join karo';res.send('Sab saaf, naya code: '+inviteCode);});
 app.post('/kick',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat');players=players.filter(x=>x.name!=req.body.name);if(turn>=players.length)turn=0;res.send('Nikaal diya');});
-app.post('/join',(req,res)=>{let n=(req.body.name||'').trim();if(!n)return res.send('Naam likho');if(req.body.code!=inviteCode)return res.send('Invite Code galat hai');if(players.find(x=>x.name==n))return res.send('Join ho gaya');if(players.length>=6)return res.send('6 dost pure ho gaye');players.push({name:n,hand:[],points:10000,poolScore:0,drop:false,elim:false,miss:0});msg=n+' jud gaya, Admin ke Start ka wait karo';res.send('Join ho gaya, 10000 points mile');});
+app.post('/join',(req,res)=>{let n=(req.body.name||'').trim();let c=String(req.body.code||'').trim();if(!n)return res.send('Naam likho');if(c!=inviteCode)return res.send('Invite Code galat hai');if(players.find(x=>x.name==n))return res.send('Join ho gaya');if(players.length>=6)return res.send('6 dost pure ho gaye');players.push({name:n,hand:[],points:10000,poolScore:0,drop:false,elim:false,miss:0});msg=n+' jud gaya, Admin ke Start ka wait karo';res.send('Join ho gaya, 10000 points mile');});
 app.post('/start',(req,res)=>{if(req.body.pin!=PIN)return res.send('PIN galat hai');let act=alive();if(act.length<2)return res.send('Kam se kam 2 dost chahiye');deck=makeDeck();pile=[];wild=deck.pop();players.forEach(p=>{p.hand=[];p.drop=!!p.elim;p.miss=0;if(!p.elim)for(let i=0;i<13;i++)p.hand.push(deck.pop());});pile.push(deck.pop());turn=players.findIndex(p=>!p.elim);drawn=false;started=true;dealAt=Date.now();turnEnds=Date.now()+TURN_TIME*1000;msg=players[turn].name+' ki baari, Deck ya Discard dabao';res.send('Round shuru');});
 app.post('/draw',(req,res)=>{let p=players[turn];if(!started||!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(drawn)return res.send('Card utha liya hai, ek phenko');if(req.body.from=='pile'&&pile.length)p.hand.push(pile.pop());else p.hand.push(deck.pop());drawn=true;msg=p.name+' ne card uthaya';res.send('');});
 app.post('/discard',(req,res)=>{let p=players[turn];if(!p||p.name!=req.body.name)return res.send('Tumhari baari nahi');if(!drawn)return res.send('Pehle card uthao');if(req.body.i<0)return res.send('Card chuno');pile.push(p.hand.splice(req.body.i,1)[0]);p.miss=0;next();msg=players[turn].name+' ki baari';res.send('');});
